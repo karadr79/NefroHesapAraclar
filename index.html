@@ -204,10 +204,82 @@ nav.bottom{background:color-mix(in srgb,var(--hk-base) 80%,transparent)!importan
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){ .top,nav.bottom{background:var(--hk-base)!important;-webkit-backdrop-filter:none;backdrop-filter:none} }
 </style>
+<style id="masaustu">
+/* === Aile düzeni: KBH/Nakil Rehberi ile ortak palet, başlık ve masaüstü kenar menüsü (v0.7) === */
+:root{--bg:#f3f5f8;--surface:#fff;--sunk:#eef2f7;--line:#d8dfe8;--ink:#14202e;--accent:#0f6f86;--accent-soft:#dff0f4;--nav-ink:#dbe6f2;--nav-dim:#9FB3C8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1620;--surface:#17212d;--sunk:#1d2a38;--line:#2b3a4b;--ink:#e4ebf3;--muted:#9aabbd;--head:#0b121a;--accent:#5cc2d8;--accent-soft:#163640;--nav-ink:#d3dfeb;--nav-dim:#7890a8}}
+:root[data-theme="dark"]{--bg:#0f1620;--surface:#17212d;--sunk:#1d2a38;--line:#2b3a4b;--ink:#e4ebf3;--muted:#9aabbd;--head:#0b121a;--accent:#5cc2d8;--accent-soft:#163640;--nav-ink:#d3dfeb;--nav-dim:#7890a8}
+body{font-size:15.5px;line-height:1.5}
+/* Bölüm başlığı: diğer rehberlerdeki sayfa başlığı gibi */
+.tab>h2{font-size:1.55rem;font-weight:700;letter-spacing:-.015em;text-transform:none;color:var(--ink);margin:6px 2px 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.card{border-radius:10px}
+.card .t{font-size:1rem}
+.card[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.card>summary:hover{background:var(--sunk)}
+/* Telefon: kenar menü yok, alt sekme çubuğu aynen kalır */
+.side{display:contents}
+.side .sbrand,.side .navlabel,.side .sidefoot,nav.bottom .nl{display:none}
+@media (min-width:901px){
+  .app{display:grid;grid-template-columns:288px minmax(0,1fr);grid-template-rows:auto 1fr;max-width:none;margin:0;padding-bottom:0;min-height:100vh}
+  .side{display:flex;flex-direction:column;gap:14px;grid-column:1;grid-row:1/span 2;position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--head);color:var(--nav-ink);padding:22px 14px 24px max(14px,env(safe-area-inset-left,0px))}
+  .side .sbrand{display:flex;gap:12px;align-items:center;padding:0 6px 6px}
+  .sbrand b{display:block;font-size:1.32rem;font-weight:700;letter-spacing:-.01em;line-height:1.1;color:#fff}
+  .sbrand small{color:var(--nav-dim);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+  .side .navlabel{display:block;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--nav-dim);padding:6px 10px 0}
+  nav.bottom{position:static;display:flex;flex-direction:column;gap:2px;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0;padding:0}
+  nav.bottom button{display:flex;align-items:center;justify-content:flex-start;gap:11px;height:auto;padding:9px 10px;border-radius:7px;font-size:.95rem;font-weight:500;color:var(--nav-ink);text-align:left;transition:background .15s}
+  nav.bottom button:hover{background:rgba(255,255,255,.07)}
+  nav.bottom button[aria-current="page"]{background:rgba(255,255,255,.14);color:#fff;font-weight:700;box-shadow:inset 3px 0 0 #46BDD0}
+  nav.bottom svg{width:19px;height:19px;flex:none}
+  nav.bottom .ns{display:none} nav.bottom .nl{display:inline}
+  .side .sidefoot{display:flex;flex-direction:column;gap:8px;margin-top:auto;font-size:.75rem;color:var(--nav-dim);padding:0 8px}
+  .themebtn{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:var(--nav-ink);border-radius:7px;padding:6px 10px;cursor:pointer;font-size:.8rem}
+  .themebtn:hover{background:rgba(255,255,255,.14)}
+  /* Üst şerit: yalnız hasta bilgisi, içerik sütununda */
+  .top{grid-column:2;grid-row:1;--hk-base:var(--bg);background:color-mix(in srgb,var(--bg) 90%,transparent)!important;color:var(--ink);box-shadow:none;border-bottom:1px solid var(--line);padding:12px 36px;top:0}
+  .top .brand{display:none}
+  .top>*{width:100%;max-width:1240px;margin-inline:auto}
+  .strip{background:var(--head);border-color:rgba(255,255,255,.12);padding:9px 12px;border-radius:10px}
+  .pt{border:1px solid var(--line);box-shadow:0 8px 24px rgba(15,30,45,.08)}
+  .pt .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  main{grid-column:2;grid-row:2;padding:18px 36px 64px;min-width:0}
+  main>*{max-width:1240px;margin-inline:auto}
+  .tab>h2{font-size:2rem;margin-top:8px}
+  .cards,#drug-list{grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:14px;align-items:start}
+  .cards{grid-auto-flow:row dense}
+  .card[open]{grid-column:1/-1}
+  .card>summary{padding:15px 18px;padding-right:44px}
+  .body{padding:18px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .drugbar{grid-template-columns:minmax(260px,420px) 1fr;align-items:center;column-gap:16px}
+  .drugbar .pills{flex-wrap:wrap;overflow:visible}
+  .drugbar .ctx{grid-column:1/-1}
+  #tab-kaynak{max-width:980px}
+  .toast{bottom:24px;left:calc(50% + 144px)}
+}
+@media (min-width:1500px){.cards,#drug-list{grid-template-columns:repeat(3,minmax(0,1fr))}main>*,.top>*{max-width:1480px}}
+@media print{.side{display:none!important}.app{display:block}}
+</style>
 </head>
 <body>
 <!--suite-nav--><nav class="suite" aria-label="RTEÜ Nefroloji uygulamaları"><span class="suite-org">RTEÜ Nefroloji</span><ul class="suite-apps"><li><a href="https://karadr79.github.io/nefro-kons/" style="--suite-c:#A9BCD3"><span class="sl">Konsültasyon</span><span class="ss">Konsültasyon</span></a></li><li><a href="https://karadr79.github.io/nefro-kons/#kitap" style="--suite-c:#E8C468"><span class="sl">Konsültasyon kitabı</span><span class="ss">Kitap</span></a></li><li><a href="https://karadr79.github.io/NefroHesapAraclar/" style="--suite-c:#46BDD0" aria-current="page"><span class="sl">Hesap araçları</span><span class="ss">Hesap</span></a></li><li><a href="https://karadr79.github.io/KBHRehberi/" style="--suite-c:#7FB0E0"><span class="sl">KBH Rehberi</span><span class="ss">KBH</span></a></li><li><a href="https://karadr79.github.io/NakilRehberi/" style="--suite-c:#C7A6E8"><span class="sl">Nakil Rehberi</span><span class="ss">Nakil</span></a></li><li><a href="https://karadr79.github.io/KlinikBeslenme/" style="--suite-c:#5DBE8F"><span class="sl">Klinik beslenme</span><span class="ss">Beslenme</span></a></li><li><a href="https://karadr79.github.io/SemiyolojiRehberi/" style="--suite-c:#F2A93B"><span class="sl">Semiyoloji</span><span class="ss">Semiyoloji</span></a></li></ul></nav><!--/suite-nav-->
 <div class="app">
+  <aside class="side" aria-label="Uygulama menüsü">
+    <div class="sbrand"><img class="rt-logo" src="icon.svg" alt="" width="40" height="40"><div><b>Nefro Araçlar</b><small>Hesap · Elektrolit · Doz</small></div></div>
+    <div class="navlabel">Bölümler</div>
+    <nav class="bottom" aria-label="Bölümler">
+      <button type="button" data-tab="hesap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M11 11h2M14 11h2M8 15h2M11 15h2M14 15h2"/></svg><span class="ns">Hesap</span><span class="nl">Hesaplayıcılar</span></button>
+      <button type="button" data-tab="elektrolit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7 15h10"/></svg><span class="ns">Elektrolit</span><span class="nl">Asit–baz ve elektrolit</span></button>
+      <button type="button" data-tab="modul"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="ns">Risk</span><span class="nl">Risk ve klinik modüller</span></button>
+      <button type="button" data-tab="ilac"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="M9.5 8.5l5 7"/></svg><span class="ns">İlaç</span><span class="nl">Böbrek dozu</span></button>
+      <button type="button" data-tab="kaynak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h6"/></svg><span class="ns">Kaynak</span><span class="nl">Kaynaklar ve ayarlar</span></button>
+    </nav>
+    <div class="sidefoot">
+      <button type="button" class="themebtn" id="themeBtn">Tema: Sistem</button>
+      <span>Prof. Dr. Ekrem KARA · RTEÜ Nefroloji</span>
+      <span>Çevrimdışı çalışır; hasta verisi kaydedilmez.</span>
+    </div>
+  </aside>
   <header class="top">
     <div class="brand"><img class="rt-logo" src="icon.svg" alt="" width="36" height="36"><div><h1>Nefro Araçlar</h1><p>Prof. Dr. Ekrem KARA · RTEÜ Nefroloji</p></div></div>
     <button type="button" id="strip-btn" class="strip" aria-expanded="false" aria-controls="pt"><span id="strip-sum"></span><span class="edit">Hasta</span></button>
@@ -252,7 +324,7 @@ nav.bottom{background:color-mix(in srgb,var(--hk-base) 80%,transparent)!importan
       <div class="box info"><b>Kullanım koşulu.</b> Bu uygulama eğitim ve hızlı başvuru amaçlıdır; klinik kararın ve kurum protokollerinin yerini almaz. Hasta tanımlayıcı veri toplamaz ve sunucuya veri göndermez.</div>
       <dl class="facts">
         <dt>Hazırlayan</dt><dd>Prof. Dr. Ekrem KARA</dd>
-        <dt>Sürüm</dt><dd>0.6.1 · 11 Kasım 2026</dd>
+        <dt>Sürüm</dt><dd>0.7.0 · 14 Aralık 2026</dd>
         <dt>Formül testleri</dt><dd>108 referans olgu, 108 geçti</dd>
         <dt>Onaylı ilaç</dt><dd id="onay-sayi"></dd>
         <dt>Çevrimdışı</dt><dd id="sw-state">Denetleniyor…</dd>
@@ -262,13 +334,6 @@ nav.bottom{background:color-mix(in srgb,var(--hk-base) 80%,transparent)!importan
     </section>
   </main>
 
-  <nav class="bottom" aria-label="Bölümler">
-    <button type="button" data-tab="hesap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M11 11h2M14 11h2M8 15h2M11 15h2M14 15h2"/></svg>Hesap</button>
-    <button type="button" data-tab="elektrolit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7 15h10"/></svg>Elektrolit</button>
-    <button type="button" data-tab="modul"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Risk</button>
-    <button type="button" data-tab="ilac"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="M9.5 8.5l5 7"/></svg>İlaç</button>
-    <button type="button" data-tab="kaynak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h6"/></svg>Kaynak</button>
-  </nav>
   <div id="toast" class="toast" hidden role="status">Yeni sürüm hazır. <button type="button">Yenile</button></div>
 </div>
 <script>
@@ -1923,5 +1988,6 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 <script>/*akis*/window.NA_FLOWS={"c-hyperk": "<details class=\"rt-flowd\"><summary>Akış şeması · acil tedavi akışı</summary><div class=\"flow\" role=\"list\"><div class=\"fs q\"><b>Serum K ve EKG</b></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fb\"><div class=\"fs \"><i>Hafif</i><span>K 5,5–5,9 mmol/L</span></div><div class=\"fs \"><i>Orta</i><span>K 6,0–6,4 mmol/L</span></div><div class=\"fs stop\"><i>Ağır</i><span>K ≥6,5 mmol/L veya EKG değişikliği</span></div></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs stop\"><b>1 · Membran stabilizasyonu</b><span>EKG değişikliği veya K ≥6,5: %10 kalsiyum glukonat 30 mL, 5–10 dakikada IV (bölüm standardı). Digoksin kullanımında 100 mL %5 dekstrozda 20–30 dakikada. EKG düzelmezse 5–10 dk sonra tekrar.</span></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs \"><b>2 · Hücre içine kaydırma</b><span>Kristalize insülin 10 Ü IV (ileri KBH/SDBY’de 5 Ü) + 50 mL %50 dekstroz; kan şekeri ≥200–250 mg/dL ise dekstroz verilmez. Salbutamol 10–20 mg nebül. Bikarbonat yalnız eşlik eden ağır metabolik asidozda.</span></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs \"><b>3 · Uzaklaştırma</b><span>Sodyum zirkonyum siklosilikat 10 g günde 3; patiromer akutta tek başına kullanılmaz; idrarı olan hipervolemik hastada furosemid.</span></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs q\"><b>Tedaviye dirençli (K >6,5–7,0), oligürik/anürik AKI veya SDBY, rabdomiyoliz/tümör lizisi?</b></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fb\"><div class=\"fs stop\"><i>Evet</i><span>Diyaliz; 1–2 saat sonra rebound beklenir</span></div><div class=\"fs end\"><i>Hayır</i><span>Kaydırıcı tedaviden 1–2 saat sonra K ve kan şekeri; nedeni gözden geçirin</span></div></div></div><p class=\"flowcap\">Kart içeriğinin özeti; dozlar ve ayrıntı yukarıdaki hesap çıktısındadır.</p></details>", "c-hypona": "<details class=\"rt-flowd\"><summary>Akış şeması · acil tedavi akışı</summary><div class=\"flow\" role=\"list\"><div class=\"fs q\"><b>Semptom şiddeti</b></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fb\"><div class=\"fs stop\"><i>Ağır</i><span>%3 NaCl 150 mL IV, 20 dakikada (bölüm standardı). 20. dk Na kontrolü; Na 5 mmol/L artana dek en çok 2 kez tekrar. İlk saatlerde hedef +4–6 mmol/L.</span></div><div class=\"fs \"><i>Orta</i><span>%3 NaCl 150 mL IV, 20 dakikada tek doz. Hedef 24 saatte +5 mmol/L. Na kontrolü 1, 6 ve 12. saatte.</span></div><div class=\"fs end\"><i>Yok / hafif</i><span>Akutsa (<48 sa) ve Na >5 mmol/L düşmüşse %3 NaCl 150 mL tek doz düşünün; 4 saat sonra Na. Diğerlerinde tanı yoluna geçin.</span></div></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs \"><b>Düzeltme sınırı</b><span>Günlük hedef 4–6 mmol/L. İlk 24 saatte en çok 10 mmol/L (yüksek ODS riskinde 8), 48 saatte en çok 18 mmol/L.</span></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs stop\"><b>Aşırı düzeltmede</b><span>Aktif tedaviyi kesin; desmopressin 1–2 µg IV/SC 6–8 saatte bir ve %5 dekstroz 3 mL/kg/sa (veya oral/NG serbest su).</span></div></div></details><details class=\"rt-flowd\"><summary>Akış şeması · tanı akışı</summary><div class=\"flow\" role=\"list\"><div class=\"fs q\"><b>Serum ozmolalitesi</b></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fb\"><div class=\"fs \"><i>>295</i><span>Hipertonik: glukoz, mannitol, glisin; glukoza göre düzeltilmiş Na</span></div><div class=\"fs \"><i>275–295</i><span>İzotonik: psödohiponatremi (hiperlipidemi, paraproteinemi)</span></div><div class=\"fs q\"><i><275</i><span>Hipotonik hiponatremi: devam</span></div></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs q\"><b>İdrar ozmolalitesi</b></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fb\"><div class=\"fs end\"><i>≤100</i><span>ADH baskılı: primer polidipsi, düşük solüt alımı</span></div><div class=\"fs q\"><i>>100</i><span>ADH etkisi var: idrar Na’ya bakın</span></div></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs q\"><b>İdrar Na</b></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fb\"><div class=\"fs end\"><i>≤30</i><span>Düşük etkin arteriyel volüm: ishal/kusma, üçüncü boşluk, KY, siroz, nefrotik sendrom</span></div><div class=\"fs \"><i>>30 · diüretik/KBH</i><span>Diüretik veya böbrek hastalığı olabilir; diğer nedenleri dışlayın</span></div><div class=\"fs \"><i>>30 · ECV azalmış</i><span>Renal tuz kaybı, gizli diüretik, primer adrenal yetmezlik, serebral tuz kaybı, kusma</span></div><div class=\"fs end\"><i>>30 · ECV normal</i><span>SIAD olası; hipotiroidi ve sekonder adrenal yetmezliği dışlayın (TSH, kortizol)</span></div></div></div><p class=\"flowcap\">Kartın “Tanı yolu” mantığının şeması.</p></details>", "c-hypok": "<details class=\"rt-flowd\"><summary>Akış şeması · replasman akışı</summary><div class=\"flow\" role=\"list\"><div class=\"fs q\"><b>Serum K, semptom ve oral alım</b></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fb\"><div class=\"fs end\"><i>K ≥2,5 · semptomsuz</i><span>Oral KCl 20–40 mmol günde 2–3 (40–80 mmol/gün)</span></div><div class=\"fs stop\"><i>K <2,5, aritmi, felç veya oral alım yok</i><span>IV replasman</span></div></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs q\"><b>IV yol</b></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fb\"><div class=\"fs \"><i>Periferik</i><span>%0,9 NaCl içinde en çok 20–40 mmol/L; en çok 10–20 mmol/sa</span></div><div class=\"fs \"><i>Santral</i><span>100 mL %0,9 NaCl içinde 20–40 mmol; sürekli EKG monitörüyle 20–40 mmol/sa</span></div></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs \"><b>Ortak kurallar</b><span>Dekstrozlu çözeltiye eklemeyin. Magnezyumu ölçün ve düzeltin; hipomagnezemi düzelmeden hipokalemi dirençli kalır.</span></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs q\"><b>İdrar K/kreatinin (mEq/g)</b></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fb\"><div class=\"fs \"><i><13</i><span>Ekstrarenal kayıp veya hücre içi kayma lehine</span></div><div class=\"fs \"><i>13–15</i><span>Gri bölge</span></div><div class=\"fs \"><i>>15</i><span>Renal kayıp lehine</span></div></div></div></details>", "c-aki": "<details class=\"rt-flowd\"><summary>Akış şeması · idrar indeksleri akışı</summary><div class=\"flow\" role=\"list\"><div class=\"fs \"><b>KDIGO 2012 evreleme</b><span>Kreatinin ve idrar çıkışı ölçütlerinden yüksek olan evre geçerlidir; RRT başlandıysa evre 3.</span></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs q\"><b>Diüretik kullanıyor mu?</b></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fb\"><div class=\"fs \"><i>Hayır · FENa</i><span><%1 prerenal lehine · %1–2 gri bölge · >%2 tübüler hasar (ATN) lehine</span></div><div class=\"fs \"><i>Evet · FEÜre</i><span><%35 prerenal lehine · %35–50 gri bölge · >%50 ATN lehine</span></div></div><div class=\"fa\" aria-hidden=\"true\"></div><div class=\"fs stop\"><b>Dikkat</b><span>Sepsis, kontrast, miyoglobinüri, KY ve sirozda ATN’ye rağmen FENa <%1 olabilir.</span></div></div></details>"};(function(){var n=0;(function go(){var ok=true;Object.keys(NA_FLOWS).forEach(function(id){var b=document.querySelector("#"+id+" .body");if(!b){ok=false;return}if(b.querySelector(".rt-flowd"))return;b.insertAdjacentHTML("beforeend",NA_FLOWS[id])});if(!ok&&n++<60)setTimeout(go,150)})()})();</script>
+<script>(function(){var b=document.getElementById("themeBtn"),sel=document.getElementById("set-theme");if(!b||!sel)return;var ad={auto:"Sistem",light:"Açık",dark:"Koyu"},o=["auto","light","dark"];function lab(){b.textContent="Tema: "+ad[sel.value||"auto"]}b.addEventListener("click",function(){sel.value=o[(o.indexOf(sel.value)+1)%3];sel.dispatchEvent(new Event("change"));lab()});sel.addEventListener("change",lab);setTimeout(lab,0)})();</script>
 </body>
 </html>
