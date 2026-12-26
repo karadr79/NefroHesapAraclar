@@ -330,7 +330,7 @@ body{font-size:15.5px;line-height:1.5}
         <dt>Onaylı ilaç</dt><dd id="onay-sayi"></dd>
         <dt>Çevrimdışı</dt><dd id="sw-state">Denetleniyor…</dd>
       </dl>
-      <p class="hint">Tüm formül, eşik ve dozlar Nefroloji Kaynaklar eBook (NotebookLM) esas alınarak hazırlanmıştır. eGFR: kreatinin için CKD-EPI 2021 ırk katsayısız, kreatinin–sistatin C için CKD-EPI 2012. İlaç dozunda bantlar prospektüse göre CrCl (Cockcroft-Gault) veya eGFR temellidir; her kartta belirtilmiştir.</p>
+      <p class="hint">Tüm formül, eşik ve dozlar Nefroloji Kaynaklar eBook (NotebookLM) esas alınarak hazırlanmıştır. eGFR: kreatinin için CKD-EPI 2021 ırk katsayısız, kreatinin–sistatin C için CKD-EPI 2021, yalnız sistatin C için CKD-EPI 2012. İlaç dozunda bantlar prospektüse göre CrCl (Cockcroft-Gault) veya eGFR temellidir; her kartta belirtilmiştir.</p>
       <div id="refs" class="refs"></div>
     </section>
   </main>
@@ -1040,6 +1040,7 @@ var unit = store('unit') || 'ure'; // 'ure' | 'bun'
 function female() { return P.sex === 'K'; }
 function kidney() {
   var o = {};
+  if (!Number.isInteger(P.age) || P.age<18 || ['cr','cys','wt','ht'].some(function(k){return P[k]!=null && (!Number.isFinite(P[k]) || P[k]<=0);})) return o;
   if (P.age && P.cr) o.egfr = C.ckdepi2021cr(P.cr, P.age, female());
   if (P.age && P.cr && P.cys) o.egfrcc = C.ckdepi2021crcys(P.cr, P.cys, P.age, female());
   if (P.age && P.cys) o.egfrc = C.ckdepi2012cys(P.cys, P.age, female());
@@ -1100,7 +1101,8 @@ function mountCards() {
   cards.forEach(function (c) {
     var el = document.getElementById(c.id);
     var run = function () { var out = $('.out', el); try { out.innerHTML = c.compute(readVals(c, el)) || ''; } catch (e) { out.innerHTML = '<p class="warn">Hesaplanamadı: ' + esc(e.message) + '</p>'; } };
-    el.addEventListener('input', run); el.addEventListener('change', run);
+    function manual(event) { if (event.target.dataset) delete event.target.dataset.auto; run(); }
+    el.addEventListener('input', manual); el.addEventListener('change', manual);
     el.addEventListener('toggle', function () { if (el.open) { fillFromPatient(c, el, true); run(); } });
     c.run = run;
   });
@@ -1114,7 +1116,10 @@ function fillFromPatient(c, el, onlyEmpty) {
   c.fields.forEach(function (fd) {
     if (!fd.p) return;
     var inp = $('[data-k="' + fd.k + '"]', el), v = P[fd.p];
-    if (v == null) return;
+    if (v == null) {
+      if (inp.dataset.auto) { inp.value = ''; delete inp.dataset.auto; }
+      return;
+    }
     if (onlyEmpty && inp.value !== '' && !inp.dataset.auto) return;
     inp.value = fd.t === 'sel' ? v : String(v).replace('.', ','); inp.dataset.auto = '1';
   });
@@ -1137,11 +1142,12 @@ card('hesap', 'c-egfr', 'eGFR ve kreatinin klirensi', 'CKD-EPI 2021 · Cockcroft
    { k: 'wt', l: 'Kilo', u: 'kg', p: 'wt' }, { k: 'ht', l: 'Boy', u: 'cm', p: 'ht' }],
   function (v) {
     if (!need(v, ['age', 'cr'])) return NEED;
+    if (!Number.isInteger(v.age) || v.age<18 || ['cr','cys','wt','ht'].some(function(k){return v[k]!=null && (!Number.isFinite(v[k])||v[k]<=0);})) return '<p class="warn">Erişkin hesaplaması için yaş en az 18 ve tam sayı olmalı. Ölçümler sıfırdan büyük olmalı.</p>';
     var fem = v.sex === 'K', e = C.ckdepi2021cr(v.cr, v.age, fem), out = [];
     out.push(res('eGFR kreatinin (CKD-EPI 2021)', f(e, 0), 'mL/dk/1,73 m²', '', C.gStage(e)));
     if (v.cys) {
       var ecc = C.ckdepi2021crcys(v.cr, v.cys, v.age, fem), ec = C.ckdepi2012cys(v.cys, v.age, fem);
-      out.push(res('eGFR kreatinin–sistatin C (2012)', f(ecc, 0), 'mL/dk/1,73 m²', 'accent', C.gStage(ecc) + ' · en doğru tahmin'));
+      out.push(res('eGFR kreatinin–sistatin C (2021)', f(ecc, 0), 'mL/dk/1,73 m²', 'accent', C.gStage(ecc) + ' · birleşik denklem'));
       out.push(res('eGFR sistatin C (2012)', f(ec, 0), 'mL/dk/1,73 m²', '', C.gStage(ec)));
     }
     var html = rows(out), r2 = [];
@@ -1911,16 +1917,26 @@ document.addEventListener('DOMContentLoaded', function () {
   // Nefro Kons'tan aktarım: #hasta:yas=65;cins=E;kilo=72;kr=1.8 — değerler alınır, adres temizlenir
   if (start.indexOf('hasta:') === 0) {
     var map = { yas: 'age', kilo: 'wt', boy: 'ht', kr: 'cr', cys: 'cys' }, got = [];
+    // Imported cases must never inherit the example measurements.
+    if (!/(^|;)cins=[EK](;|$)/.test(start.slice(6))) {
+      try { history.replaceState(null,'',location.pathname+location.search); } catch(e) {}
+      ['age','wt','ht','cr','cys'].forEach(function(k){ P[k]=null; $('#pt-'+k).value=''; });
+      renderStrip(); renderDrugs(); setTab('hesap');
+      $('#toast').firstChild.textContent='Aktarım yapılmadı. Cinsiyet bilgisi eksik veya geçersiz. ';
+      $('#toast button').textContent='Tamam'; $('#toast button').onclick=function(){ $('#toast').hidden=true; }; $('#toast').hidden=false;
+      return;
+    }
+    P.age=P.wt=P.ht=P.cr=P.cys=null;
     start.slice(6).split(';').forEach(function (kv) {
-      var p = kv.split('='), k = p[0], v = decodeURIComponent(p[1] || '');
+      var p = kv.split('='), k = p[0], v; try { v=decodeURIComponent(p[1] || ''); } catch(e) {return;}
       if (k === 'cins' && (v === 'E' || v === 'K')) { P.sex = v; got.push('cinsiyet'); }
-      else if (map[k] && num(v) != null) { P[map[k]] = num(v); got.push({ kr: 'kreatinin', yas: 'yaş', kilo: 'kilo', boy: 'boy', cys: 'sistatin C' }[k]); }
+      else if (Object.prototype.hasOwnProperty.call(map,k) && num(v) != null) { P[map[k]] = num(v); got.push({ kr: 'kreatinin', yas: 'yaş', kilo: 'kilo', boy: 'boy', cys: 'sistatin C' }[k]); }
     });
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     start = 'hesap';
     if (got.length) {
       ['age', 'wt', 'ht', 'cr', 'cys'].forEach(function (k) { var i = $('#pt-' + k); if (i) i.value = P[k] == null ? '' : String(P[k]).replace('.', ','); });
-      $('#pt-sex').value = P.sex; renderStrip();
+      $('#pt-sex').value = P.sex; renderStrip(); renderDrugs();
       var t = $('#toast'); t.firstChild.textContent = 'Nefro Kons\'tan aktarıldı: ' + got.join(', ') + '. ';
       t.querySelector('button').textContent = 'Tamam'; t.querySelector('button').onclick = function () { t.hidden = true; };
       t.hidden = false; setTimeout(function () { t.hidden = true; }, 6000);
