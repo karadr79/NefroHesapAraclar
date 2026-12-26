@@ -123,7 +123,7 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
 
   function table(pdf, cols, rows, opt) {
     opt = opt || {}; var size = opt.size || 8.6, pad = 4, lh = size * 1.32, ws = cols.map(function (c) { return c.w * CW; });
-    function rowH(cells, fk) { var mx = 1; cells.forEach(function (t, i) { var l = wrap(t, fk, size, ws[i] - 2 * pad).length; if (l > mx) mx = l; }); return mx * lh + 2 * pad - 1; }
+    function rowH(cells, fk) { var mx = 1; cells.forEach(function (t, i) { var l = wrap(t, i===0&&opt.boldFirst&&fk==='r'?'b':fk, size, ws[i] - 2 * pad).length; if (l > mx) mx = l; }); return mx * lh + 2 * pad - 1; }
     function drawRow(cells, fk, fill, color) {
       var h = rowH(cells, fk);
       if (pdf.ensure(h)) { if (opt.head !== false && !opt._inHead) { opt._inHead = true; drawRow(cols.map(function (c) { return c.h; }), 'b', COL.thead, COL.head); opt._inHead = false; } }
@@ -165,14 +165,17 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
     var cd = 'Oluşturma zamanı'; pdf.text(cd, PW - M - width(cd, 'r', 7.6), PH - 50, 'r', 7.6, '#C9D6E2');
     pdf.y = PH - 74 - 18;
     pdf.text('Hasta etiketi', M, pdf.y - 8, 'b', 7.6, COL.muted);
-    pdf.text(ptLabel || '—', M + 62, pdf.y - 8.6, 'b', 10, COL.ink);
+    pdf.text(ptLabel || '—', M + 78, pdf.y - 8.6, 'b', 10, COL.ink);
     pdf.y -= 18;
-    var pt = cfg.patient ? cfg.patient() : null;
+    var pt = items.every(it=>it.interpretation) ? null : cfg.patient ? cfg.patient() : null;
     if (pt && pt.length) { label(pdf, cfg.patientTitle || 'Hasta bilgileri'); table(pdf, [{ h: 'Parametre', w: 0.5 }, { h: 'Değer', w: 0.5 }], pt.map(function (r) { return [r[0], val(r)]; }), { boldFirst: false }); }
     items.filter(function (it) { return it.only !== 'xlsx'; }).forEach(function (it) {
       heading(pdf, it.title, it.sub, cfg.color || '#46BDD0');
       if (it.inputs && it.inputs.length) { label(pdf, 'Girilen değerler'); table(pdf, [{ h: 'Parametre', w: 0.56 }, { h: 'Değer', w: 0.44 }], it.inputs.map(function (r) { return [r[0], val(r)]; })); }
-      if (it.results && it.results.length) { label(pdf, 'Sonuçlar'); table(pdf, [{ h: 'Sonuç', w: 0.36 }, { h: 'Değer', w: 0.24 }, { h: 'Açıklama', w: 0.40 }], it.results.map(function (r) { return [r[0], val(r), r[3] || '']; }), { boldFirst: true, mutedLast: true }); }
+      if (it.results && it.results.length && it.interpretation) {
+        label(pdf,'Sonuçlar');
+        table(pdf,[{h:'Değerlendirme',w:0.34},{h:'Bulgular ve yorum',w:0.66}],it.results.map(r=>[r[0],r[3]]),{boldFirst:true,size:9.5});
+      } else if (it.results && it.results.length) { label(pdf, 'Sonuçlar'); table(pdf, [{ h: 'Sonuç', w: 0.36 }, { h: 'Değer', w: 0.24 }, { h: 'Açıklama', w: 0.40 }], it.results.map(function (r) { return [r[0], val(r), r[3] || '']; }), { boldFirst: true, mutedLast: true }); }
       if (it.notes && it.notes.length) { label(pdf, 'Notlar ve öneriler'); it.notes.forEach(function (n) { pdf.ensure(12); pdf.text('•', M + 2, pdf.y - 8.6, 'r', 8.6, COL.muted); para(pdf, n, 'r', 8.6, COL.ink, 11, 2); }); pdf.y -= 4; }
       if (it.text && it.text.length) { label(pdf, it.textTitle || 'Metin'); it.text.forEach(function (ln) { if (!ln.trim()) { pdf.y -= 5; return; } var bold = /^[A-ZÇĞİÖŞÜ0-9 ()\/–:-]{6,}$/.test(ln.split(':')[0]) && ln === ln.toLocaleUpperCase('tr'); para(pdf, ln, bold ? 'b' : 'r', 8.8, bold ? COL.head : COL.ink, 0, 0.5); }); pdf.y -= 6; }
     });
@@ -219,7 +222,7 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
       x += '<row r="' + (ri + 1) + '">';
       r.forEach(function (v, ci) {
         if (v == null || v === '') return;
-        var ref = colName(ci) + (ri + 1), st = ri < headRows ? 1 : (ci === 0 && !headRows ? 1 : 2), n = ri >= headRows ? asNum(v) : null;
+        var ref = colName(ci) + (ri + 1), st = ri < headRows ? 1 : (ci === 0 && !headRows ? 1 : 2), n = ri >= headRows && (ci===0||ci===4) && !(typeof v==='string' && (/^-?0\d/.test(v)||/^-?\d+\.\d{3}$/.test(v)||/^-?\d{16,}$/.test(v)||/kod|kimlik|protokol/i.test(String(r[3])))) ? asNum(v) : null;
         if (n != null) x += '<c r="' + ref + '" s="3"><v>' + n + '</v></c>';
         else x += '<c r="' + ref + '" s="' + st + '" t="inlineStr"><is><t xml:space="preserve">' + xe(v) + '</t></is></c>';
       });
@@ -252,7 +255,7 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
   function xlsxFor(cfg, items, ptLabel, now) {
     var rows = [['Sıra', 'Bölüm / hesaplayıcı', 'Tür', 'Parametre', 'Değer', 'Birim', 'Açıklama']], k = 0;
     function add(sec, kind, r) { rows.push([++k, sec, kind, r[0] || '', r[1] == null ? '' : r[1], r[2] || '', r[3] || '']); }
-    var pt = cfg.patient ? cfg.patient() : null;
+    var pt = items.every(it=>it.interpretation) ? null : cfg.patient ? cfg.patient() : null;
     if (pt) pt.forEach(function (r) { add(cfg.patientTitle || 'Hasta bilgileri', 'Girdi', r); });
     items.filter(function (it) { return it.only !== 'pdf'; }).forEach(function (it) {
       (it.inputs || []).forEach(function (r) { add(it.title, 'Girdi', r); });
@@ -318,7 +321,7 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
   }
   // pats: [{sel, l, v, u, n}] — l/v/u/n alt seçici veya fonksiyon
   function outputsOf(root, pats, opt) {
-    opt = opt || {}; var results = [], notes = [], skip = opt.skip || '.heat,.legend,svg,button,.da-btn,script,style';
+    opt = opt || {}; var results = [], notes = [], skip = opt.skip || '.heat,.legend,svg,button,.da-btn,.da-quick,.rt-hint,script,style';
     function sub(el, s) { if (!s) return ''; if (typeof s === 'function') return s(el); var x = el.querySelector(s); return x ? clean(x.textContent) : ''; }
     function walk(el) {
       if (el.nodeType !== 1 || el.hidden || el.matches(skip)) return;
@@ -339,10 +342,12 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
         });
         return;
       }
+      if(el.matches('details.dx > summary, .out > h4')){notes.push(clean(el.textContent));return}
       if (el.matches(opt.noteSel || 'p,li,.box,.msg')) {
         if (el.querySelector(pats.map(function (p) { return p.sel; }).join(','))) { [].forEach.call(el.children, walk); return; }
         var c = el.cloneNode(true); c.querySelectorAll(skip).forEach(function (x) { x.remove(); });
         if (el.matches('.box')) c.querySelectorAll('li').forEach(function (li) { li.insertAdjacentText('afterend', '; '); });
+        c.querySelectorAll('b,strong,p,br').forEach(x=>x.insertAdjacentText('afterend',' '));
         var t = clean(c.textContent).replace(/;\s*$/, ''); if (t && notes.indexOf(t) < 0) notes.push(t); return;
       }
       [].forEach.call(el.children, walk);
@@ -380,7 +385,8 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
   }
   function mount() {
     if (UI) return;
-    var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    var st = document.createElement('style'); st.textContent = CSS+
+    '.da-quick{display:inline-flex;align-items:center;justify-content:center;width:fit-content;max-width:100%;background:#11596b;color:white;border:1px solid #398d9e;border-radius:10px;font:600 15px/1.45 system-ui;padding:11px 15px;margin:8px 6px 8px 0;cursor:pointer}.da-quick:focus-visible{outline:3px solid currentColor;outline-offset:-5px}.da-act button[hidden]{display:none!important}.da-sh .da-lab input{font-size:16px}.da-sh .da-list li{overflow-wrap:anywhere}.da-sh .da-act .pri{background:#11596b;color:#fff}'; document.head.appendChild(st);
     var w = document.createElement('div');
     w.innerHTML = '<button type="button" class="da-fab" hidden aria-haspopup="dialog">' + ICON + 'PDF / Excel <b>0</b></button>' +
       '<div class="da-ov" hidden><div class="da-sh" role="dialog" aria-modal="true" aria-labelledby="da-t"><header><h2 id="da-t">Hasta raporu</h2><button type="button" class="da-x" aria-label="Kapat">×</button></header>' +
@@ -401,7 +407,7 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
     UI.list.addEventListener('click', function (e) { var b = e.target.closest('[data-rm]'); if (!b) return; LIST.splice(+b.dataset.rm, 1); render(); });
     w.querySelector('.da-act').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.f === 'clr') { LIST = []; render(); return; }
+      if (b.dataset.f === 'clr') { clearReport(); return; }
       exportNow(b.dataset.f);
     });
   }
@@ -409,7 +415,7 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
   function render() {
     var L = cur();
     UI.fab.hidden = !!CFG.noFab; UI.fab.classList.toggle('da-dk', isDark()); UI.fab.querySelector('b').textContent = LIST.length; UI.fab.querySelector('b').hidden = !LIST.length;
-    var shown = TMP ? L.filter(function (it) { return it.only !== 'xlsx'; }) : L, extra = TMP ? L.length - shown.length - 1 : 0;
+    var shown = TMP ? L.filter(function (it) { return it.only !== 'xlsx'; }) : L, extra = TMP ? L.filter(it=>it.only==="xlsx").length : 0;
     UI.list.innerHTML = shown.map(function (it, i) {
       var parts = [];
       if ((it.results || []).length) parts.push(it.results.length + ' sonuç'); if ((it.inputs || []).length) parts.push(it.inputs.length + ' girdi');
@@ -418,18 +424,18 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
       return '<li><div><b>' + esc(it.title) + '</b><small>' + esc(parts.join(' · ')) + '</small></div>' + (TMP ? '' : '<button type="button" data-rm="' + i + '" aria-label="' + esc(it.title) + ' kaydını çıkar">Çıkar</button>') + '</li>';
     }).join('') + (extra > 0 ? '<li><div><b>Form verileri</b><small>' + extra + ' bölüm · yalnız Excel dosyasında, bölüm ve alan bazında</small></div></li>' : '');
     UI.empty.hidden = !!L.length; UI.list.hidden = !L.length;
-    UI.ov.querySelectorAll('[data-f="pdf"],[data-f="xlsx"]').forEach(function (b) { b.disabled = !L.length; });
+    UI.ov.querySelectorAll('[data-f="pdf"],[data-f="xlsx"]').forEach(function (b) { b.disabled = !L.some(it=>it.only==null||it.only===b.dataset.f); });
     UI.ov.querySelector('[data-f="clr"]').hidden = !!TMP;
   }
   var lastFocus = null;
   function open(items, label) {
     mount(); TMP = items || null; lastFocus = document.activeElement;
-    if (label != null && !PT) PT = label;
+    if (TMP) PT = label == null ? '' : String(label);
     UI.pt.value = PT; UI.ov.classList.toggle('da-dark', isDark());
     UI.ov.querySelector('h2').textContent = TMP ? (CFG.directTitle || 'Dışa aktar') : 'Hasta raporu';
     render(); UI.ov.hidden = false; setTimeout(function () { UI.ov.querySelector('[data-f="pdf"]').focus(); }, 30);
   }
-  function close() { UI.ov.hidden = true; TMP = null; render(); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  function close() { UI.ov.hidden = true; if(TMP){PT='';UI.pt.value=''} TMP = null; render(); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   function exportNow(fmt) {
     var items = cur(); if (!items.length) return;
     var now = new Date(), bytes, name, mime;
@@ -437,8 +443,25 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
       if (fmt === 'pdf') { bytes = buildPdf(CFG, items, PT.trim(), now); name = fname(CFG, 'pdf', now); mime = 'application/pdf'; }
       else { bytes = xlsxFor(CFG, items, PT.trim(), now); name = fname(CFG, 'xlsx', now); mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; }
     } catch (e) { console.error(e); toast('Dosya oluşturulamadı'); return; }
-    root.DA._last = { name: name, bytes: bytes };
-    save(bytes, name, mime).then(function (r) { if (r === 'saved') toast(name + ' indirildi'); });
+
+    try{
+      save(bytes,name,mime).then(r=>{
+        if(r==='saved')toast('İndirme başlatıldı. Dosyalar bölümünü kontrol edin.');
+        if(r==='cancel')toast('Paylaşım iptal edildi.');
+      }).catch(()=>toast('Dosya kaydedilemedi. Tarayıcı izinlerini kontrol edin.'));
+    }catch{toast('Kaydetme başlatılamadı. Tarayıcı izinlerini kontrol edin.')}
+  }
+  function clearReport(){
+    LIST=[];TMP=null;PT='';
+    if(UI){UI.pt.value='';UI.ov.hidden=true;render()}
+  }
+  function invalidate(title){
+    const count=LIST.length;
+    LIST=LIST.filter(it=>it.title!==title);
+    if(LIST.length!==count){
+      if(!LIST.length){PT='';UI.pt.value=''}
+      render();toast('Girdiler değişti. Güncel sonucu rapora yeniden ekleyin.');
+    }
   }
   function add(item) {
     mount(); item.time = item.time || stamp(new Date()).slice(-5);
@@ -452,7 +475,7 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
 
   root.DA = {
     config: function (c) { for (var k in c) CFG[k] = c[k]; if (UI) document.documentElement.style.setProperty('--da-c', CFG.color); var go = function () { mount(); render(); }; if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); },
-    add: add, open: open, button: button, btnHTML: function (l) { return '<button type="button" class="da-btn">' + PLUS + (l || 'PDF/Excel raporuna ekle') + '</button>'; }, toast: function (t) { mount(); toast(t); }, inputs: inputsOf, outputs: outputsOf, clean: clean,
+    clear:clearReport, invalidate:invalidate, add: add, open: open, button: button, btnHTML: function (l) { return '<button type="button" class="da-btn">' + PLUS + (l || 'PDF/Excel raporuna ekle') + '</button>'; }, toast: function (t) { mount(); toast(t); }, inputs: inputsOf, outputs: outputsOf, clean: clean,
     pdf: function (items, label) { return buildPdf(CFG, items, label || '', new Date()); },
     xlsx: function (items, label) { return xlsxFor(CFG, items, label || '', new Date()); },
     _test: { wrap: wrap, width: width, runs: runs }
