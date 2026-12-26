@@ -1210,6 +1210,7 @@ card('hesap', 'c-hd', 'Hemodiyaliz yeterliliği', 'URR · spKt/V · eKt/V · std
    { k: 'when', l: 'Kan örneği', t: 'sel', o: [['mid', 'Hafta ortası'], ['start', 'Hafta başı'], ['end', 'Hafta sonu']], d: 'mid' }],
   function (v) {
     if (!need(v, ['pre', 'post', 't', 'uf', 'w'])) return NEED;
+    if (![v.pre,v.post,v.t,v.uf,v.w].every(Number.isFinite) || v.pre<=0 || v.post<=0 || v.t<=0 || v.uf<0 || v.w<=0 || v.post/v.pre<=0.008*v.t) return '<p class="warn">spKt/V hesaplanamadı. Seans süresi, ağırlık, ultrafiltrasyon ve iki laboratuvar değerini kontrol edin.</p>';
     if (v.post >= v.pre) return '<p class="warn">HD sonrası değer öncekinden küçük olmalı.</p>';
     var u = C.urr(v.pre, v.post), sp = C.spKtV(v.pre, v.post, v.t, v.uf, v.w), e = C.eKtV(sp, v.t, v.acc);
     var std = C.stdKtV(e, v.t * 60, v.n || 3), np = C.nPCR(C.toBUN(v.pre, unit), sp, v.when);
@@ -1890,7 +1891,8 @@ function sw() {
     $('#toast button').onclick = function () { w.postMessage('skip'); };
   };
   navigator.serviceWorker.register('sw.js').then(function (reg) {
-    $('#sw-state').textContent = 'Çevrimdışı kullanıma hazır.';
+    $('#sw-state').textContent = 'Çevrimdışı dosyalar denetleniyor…';
+    navigator.serviceWorker.ready.then(function () { $('#sw-state').textContent = 'Çevrimdışı hizmet etkin.'; });
     if (reg.waiting) offer(reg.waiting);
     reg.addEventListener('updatefound', function () {
       var nw = reg.installing;
