@@ -1933,8 +1933,10 @@ document.addEventListener('DOMContentLoaded', function () {
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.DA) return;
   var MODE = { yok: 'Yok', hd: 'Hemodiyaliz', pd: 'Periton diyalizi', crrt: 'CRRT' };
+  var directAbg = false;
   DA.config({ app: 'Nefro Araçlar', file: 'NefroAraclar', color: '#46BDD0', fab: 78, kind: 'Hesaplama raporu', patientTitle: 'Hasta bilgileri (üst şerit)',
     patient: function () {
+      if (directAbg) return [];
       var k = kidney(), r = [['Yaş', P.age, 'yıl'], ['Cinsiyet', P.sex === 'K' ? 'Kadın' : 'Erkek'], ['Kilo', f(P.wt, 1), 'kg'], ['Boy', f(P.ht, 0), 'cm'], ['Kreatinin', f(P.cr, 2), 'mg/dL']];
       if (P.cys) r.push(['Sistatin C', f(P.cys, 2), 'mg/L']);
       r.push(['Renal replasman', MODE[P.mode]]);
@@ -1946,6 +1948,60 @@ document.addEventListener('DOMContentLoaded', function () {
   cards.forEach(function (c) {
     var el = document.getElementById(c.id), body = el && $('.body', el); if (!body) return;
     var b = DA.button(); body.insertBefore(b, $('.extra', body));
+    if (c.id === 'c-abg') {
+      var grid = $('.grid', el), out = $('.out', el);
+      var quick = document.createElement('button');
+      quick.type = 'button'; quick.className = 'da-btn da-quick';
+      quick.textContent = 'Bu sonuç için PDF / Excel';
+      body.insertBefore(quick, b);
+      function exportAbg(single) {
+        var invalid = c.fields.find(function (fd) {
+          var raw = $('[data-k="' + fd.k + '"]', grid).value.trim();
+          return raw ? num(raw) == null : ['ph', 'pco2', 'hco3'].includes(fd.k);
+        });
+        if (invalid) {
+          $('[data-k="' + invalid.k + '"]', grid).focus();
+          DA.toast(invalid.l + ' için geçerli bir sayı girin'); return;
+        }
+        c.run();
+        // Bu kart sayısal sonuç kutuları yerine sıralı klinik adımlar gösterir.
+        var rows = Array.from(out.querySelectorAll('ol.steps > li'), function (step) {
+          var copy = step.cloneNode(true), head = copy.querySelector('b');
+          var name = head ? DA.clean(head.textContent).replace(/:$/, '') : 'Değerlendirme';
+          if (head) head.remove();
+          return [name, '', '', DA.clean(copy.textContent)];
+        });
+        if (!rows.length) { DA.toast('Asit–baz sonucu hesaplanamadı'); return; }
+        var notes = Array.from(out.querySelectorAll('.box, details.dx summary, details.dx li'), function (x) {
+          return (x.classList.contains('box') ? 'Uyarı · ' : '') + DA.clean(x.textContent);
+        });
+        var inputs = DA.inputs(grid);
+        inputs.forEach(function (row) { row[1] = row[1].replace('.', ','); });
+        var item = { title: c.title, sub: c.sub, inputs: inputs, results: rows, notes: notes };
+        if (!single) { DA.add(item); DA.open(); return; }
+        // Tek sonuçta üst şeridi ve toplu raporun hasta etiketini kullanma.
+        var label = document.getElementById('da-pt'), previous = label.value;
+        function setLabel(value) { label.value = value; label.dispatchEvent(new Event('input')); }
+        directAbg = true;
+        DA.open([item]); setLabel('');
+        var closed = new MutationObserver(function () {
+          if (!$('.da-ov').hidden) return;
+          closed.disconnect(); directAbg = false; setLabel(previous);
+        });
+        closed.observe($('.da-ov'), { attributes: true, attributeFilter: ['hidden'] });
+      }
+      function discardOldAbg() {
+        document.querySelectorAll('.da-list li').forEach(function (li) {
+          var remove = li.querySelector('[data-rm]');
+          if (remove && li.querySelector('b').textContent === c.title) remove.click();
+        });
+      }
+      grid.addEventListener('input', discardOldAbg);
+      grid.addEventListener('change', discardOldAbg);
+      quick.addEventListener('click', function () { exportAbg(true); });
+      b.addEventListener('click', function () { exportAbg(false); });
+      return;
+    }
     b.addEventListener('click', function () {
       var o = DA.outputs($('.out', el), PATS);
       if (!o.results.length) { DA.toast('Önce gerekli alanları doldurun'); return; }
