@@ -96,3 +96,57 @@ html.rt-rem body{font-size:calc(15.5px*var(--rt-fs,1))}
 .flowcap{font-size:.8rem;opacity:.75;margin:6px 0 0}
 
 .rt-logo{border-radius:22%;flex:none;display:block;box-shadow:0 2px 7px rgba(0,0,0,.28)}
+
+@media screen {
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:where(h1,h2,h3,h4,summary,p,li,td,th,label,button){overflow-wrap:anywhere}
+:where(button,summary,input,select,textarea):focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media(max-width:620px){
+input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:max(16px,1rem);max-width:100%;min-width:0}
+}
+}
+
+@media screen {
+:root{--decision-bg:#fff3d2;--decision-text:#482e06}
+:root[data-theme=dark]{--decision-bg:#392d16;--decision-text:#ffebbd}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--decision-bg:#392d16;--decision-text:#ffebbd}}
+.rt-flowd,.flow .fs{color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.flow .fs.q{color:var(--decision-text);background:var(--decision-bg)}
+.flow .fs :is(b,i,span){color:inherit;line-height:1.48;opacity:1}
+.flow .fs b,.rt-flowd>summary{font-size:max(15px,1rem);font-weight:700}
+.flow .fs span,.flowcap{font-size:max(14px,.94rem);line-height:1.52;opacity:1}
+.flow .fb{grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr))}
+.flow .fb .fs i{opacity:1;font-size:max(13px,.84rem);letter-spacing:.025em;margin-bottom:4px}
+.flow.rt-wait>*,.flow.rt-go>*{animation:none!important;opacity:1!important;transform:none!important}
+.rt-flowd>summary,.flow .fs{line-height:1.5}
+.rt-by-mark{color:white!important;background:#13617b!important}
+.rt-author,.rt-ver,.rt-hint,.rt-empty,.rt-reset{font-size:max(12px,.8rem);opacity:1}
+.rt-fs,.rt-fs button:not(:disabled){opacity:1}
+html.rt-rem .grid .mod .yr{font-size:max(12px,.8rem);line-height:1.45}
+html .navbtn .yr,html .navlabel,.side .rt-ver,.sidefoot .rt-ver{color:#c3d6e6;opacity:1;font-size:max(12px,.8rem)}
+html body .calc>header span,html body span.yr,html body .authors i,html body :is(.eyebrow,.mod .yr,.src,.kind,.rec2 .src,.rx .src,.rx-sec label,.f label u,.kv em,small,.brand p,.brand small){font-size:max(12px,.8rem)}
+html .pill.warn{color:var(--decision-text);background:var(--decision-bg)}
+@media(max-width:620px){
+.rt-flowd{padding-inline:10px}
+.flow .fs{padding:11px 12px}
+.flow .fb{grid-template-columns:minmax(0,1fr)}
+.f label{flex-wrap:wrap}
+}
+}
+
+@media screen {
+
+#c-hyperk .steps{list-style:none;padding-left:0;gap:10px}
+#c-hyperk .steps li{border-inline-start:3px solid var(--line);padding-inline-start:10px}
+.card .t{font-size:max(16px,1rem);line-height:1.4}
+.card .s,.fld label,.res .rl,.res .rn,.res .rv span,.hint,.out h4{font-size:max(13px,.85rem);line-height:1.5}
+.fld label i{opacity:1}
+.tag,nav.bottom .ns,.top small,.rt-author{font-size:max(12px,.78rem)}
+.card .body,.body>*,.out>*,.card summary>*{min-width:0}
+@media(max-width:620px){
+.fld select,.fld input:not([type=checkbox]),#drug-q{font-size:max(16px,1rem)}
+.card .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr))}
+.card .results{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
+}
+
+}
