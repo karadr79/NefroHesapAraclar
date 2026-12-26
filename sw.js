@@ -1,4 +1,4 @@
-const prefix="nefro-araclar-v", version="nefro-araclar-v0.7.1-review-01";
+const prefix="nefro-araclar-v", version="nefro-araclar-v0.7.1-review-03";
 const shell=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","fonts.css","ortak.css","ortak.js","atkinson-hyperlegible-mono-latin-400-normal.woff2","atkinson-hyperlegible-mono-latin-600-normal.woff2","atkinson-hyperlegible-mono-latin-ext-400-normal.woff2","atkinson-hyperlegible-mono-latin-ext-600-normal.woff2","atkinson-hyperlegible-next-latin-400-normal.woff2","atkinson-hyperlegible-next-latin-500-normal.woff2","atkinson-hyperlegible-next-latin-700-normal.woff2","atkinson-hyperlegible-next-latin-800-normal.woff2","atkinson-hyperlegible-next-latin-ext-400-normal.woff2","atkinson-hyperlegible-next-latin-ext-500-normal.woff2","atkinson-hyperlegible-next-latin-ext-700-normal.woff2","atkinson-hyperlegible-next-latin-ext-800-normal.woff2","icon.svg","apple-touch-icon.png","disaktar.js","hareket.js","hareket.css"];
 // Only this application's declared shell may enter its own cache.
 const root = new URL('./', self.location.href);
@@ -24,16 +24,8 @@ self.addEventListener('fetch',event=>{
   const nav=req.mode==='navigate'&&(url.href===root.href||url.href===index);
   event.respondWith((async()=>{
     const cache=await caches.open(version);
-    if(nav){
-      try{
-        const response=await fetch(req,{cache:'no-store'});
-        if(response.ok&&!response.redirected&&/text\/html/i.test(response.headers.get('content-type')||'')){
-          if(!new URL(req.url).search)await cache.put(index,response.clone()).catch(()=>{});
-          return response;
-        }
-        return (await cache.match(index))||response;
-      }catch{return (await cache.match(index))||Response.error()}
-    }
+    // Serve HTML and its dependencies from one installed revision.
+    if(nav)return (await cache.match(index))||fetch(req);
     return (await cache.match(url.href))||fetch(req);
   })());
 });
