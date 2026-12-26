@@ -1,0 +1,43 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nefroloji Hesaplama Araçları · Güncelleme</title>
+<style>*{box-sizing:border-box}body{background:#eaf2f4;color:#173448;font:17px/1.5 system-ui;margin:0;padding:6vh 16px}main{max-width:540px;margin:auto;background:white;padding:clamp(20px,5vw,44px);border-radius:22px;border-top:6px solid #00695e}h1{font-size:27px;line-height:1.2}strong{color:#00695e}button,a{display:block;font:600 16px system-ui;padding:14px;border-radius:12px;text-align:center;width:100%}button{color:white;background:#00695e;border:0;cursor:pointer}a{color:#154568}#msg{padding:14px;background:#eff5f7;border-radius:12px}label{display:block;margin:20px 0}input{width:20px;height:20px;vertical-align:middle}button:disabled{opacity:.6}</style>
+<main><strong>Nefroloji Hesaplama Araçları</strong><h1>Güncellemeyi denetle</h1>
+<p>Önce tüm açık formları kaydedin ve yedeğinizi kontrol edin. Uygulamanın diğer sekmelerini ve ana ekrandan açılmış kopyalarını kapatın. Tarayıcı verilerini silmeyin.</p>
+<label><input type="checkbox" id="saved"> Çalışmamı kaydettim ve diğer ekranları kapattım.</label>
+<button type="button" disabled id="go">Güncellemeyi denetle</button><p role="status" id="msg">Denetim için internet bağlantısı gerekir.</p><a href="./">Uygulamaya dön</a></main>
+<script>
+const btn=document.querySelector('#go'),ok=document.querySelector('#saved'),msg=document.querySelector('#msg');
+ok.onchange=()=>btn.disabled=!ok.checked;
+const pause=()=>new Promise(resolve=>setTimeout(resolve,150));
+btn.onclick=async()=>{
+ if(!ok.checked)return;
+ btn.disabled=ok.disabled=true;
+ const api=navigator.serviceWorker;
+ try{
+  if(!api||!isSecureContext)throw Error();
+  msg.textContent='Dosyalar denetleniyor…';
+  const expected=new URL('./',location.href).href;
+  const old=await api.getRegistration(expected);
+  const previous=old?.scope===expected?old.active:null;
+  const r=await api.register('./sw.js',{scope:'./',updateViaCache:'none'});
+  if(r.scope!==expected)throw Error();
+  if(!r.waiting&&!r.installing)await r.update();
+  let pending=r.installing||r.waiting;
+  for(let i=0;i<120;i++){
+   if(pending?.state==='redundant')throw Error();
+   if(r.waiting){
+    if(!confirm('Güncelleme hazır. Şimdi etkinleştirilsin mi?')){msg.textContent='Güncelleme bekliyor. Tüm ekranlar kapandığında etkinleşebilir.';return}
+    r.waiting.postMessage('skip');
+    for(let j=0;j<100&&(!r.active||r.active===previous||r.active.state!=='activated');j++)await pause();
+    if(!r.active||r.active===previous||r.active.state!=='activated')throw Error();
+   }
+   if(r.active?.state==='activated'&&!r.installing&&!r.waiting){
+    msg.textContent=r.active===previous?'Bekleyen güncelleme bulunamadı.':'Kurulum tamamlandı. Uygulamaya dönebilirsiniz.';return;
+   }
+   await pause()
+  }
+  throw Error();
+ }catch{msg.textContent='Kurulum doğrulanamadı. İnternet bağlantısını kontrol edip tekrar deneyin. Tarayıcı verilerini silmeyin.'}
+ finally{ok.disabled=false;btn.disabled=!ok.checked}
+};
+</script></html>
