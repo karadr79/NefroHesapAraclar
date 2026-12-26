@@ -1891,6 +1891,7 @@ function bindPatient() {
   ['age', 'wt', 'ht', 'cr', 'cys'].forEach(function (k) { var i = $('#pt-' + k); i.value = P[k] == null ? '' : String(P[k]).replace('.', ','); });
   $('#pt-sex').value = P.sex; $('#pt-mode').value = P.mode;
   form.addEventListener('input', function () {
+    if(window.DA) DA.clear();
     ['age', 'wt', 'ht', 'cr', 'cys'].forEach(function (k) { P[k] = num($('#pt-' + k).value); });
     P.sex = $('#pt-sex').value; P.mode = $('#pt-mode').value;
     renderStrip(); renderDrugs();
@@ -2055,6 +2056,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var MODE = { yok: 'Yok', hd: 'Hemodiyaliz', pd: 'Periton diyalizi', crrt: 'CRRT' };
   DA.config({ app: 'Nefro Araçlar', file: 'NefroAraclar', color: '#46BDD0', fab: 78, kind: 'Hesaplama raporu', patientTitle: 'Hasta bilgileri (üst şerit)',
     patient: function () {
+      if(!P.age&&!P.cr&&!P.wt&&!P.ht&&!P.cys&&!P.sex&&P.mode==='yok')return [];
       var k = kidney(), r = [['Yaş', P.age, 'yıl'], ['Cinsiyet', P.sex === 'K' ? 'Kadın' : P.sex === 'E' ? 'Erkek' : '—'], ['Kilo', f(P.wt, 1), 'kg'], ['Boy', f(P.ht, 0), 'cm'], ['Kreatinin', f(P.cr, 2), 'mg/dL']];
       if (P.cys) r.push(['Sistatin C', f(P.cys, 2), 'mg/L']);
       r.push(['Renal replasman', MODE[P.mode]]);
@@ -2065,12 +2067,40 @@ document.addEventListener('DOMContentLoaded', function () {
   var PATS = [{ sel: '.res', l: '.rl', v: '.rv', u: '.rv span', n: '.rn' }];
   cards.forEach(function (c) {
     var el = document.getElementById(c.id), body = el && $('.body', el); if (!body) return;
-    var b = DA.button(); body.insertBefore(b, $('.extra', body));
-    b.addEventListener('click', function () {
-      var o = DA.outputs($('.out', el), PATS);
-      if (!o.results.length) { DA.toast('Önce gerekli alanları doldurun'); return; }
-      DA.add({ title: c.title, sub: c.sub, inputs: DA.inputs($('.grid', el)), results: o.results, notes: o.notes });
-    });
+    var b=DA.button(), quick=document.createElement('button');
+    quick.type='button';quick.className='da-quick';quick.textContent='Bu sonuç için PDF / Excel';
+    body.insertBefore(quick,$('.extra',body));body.insertBefore(b,$('.extra',body));
+    function report(direct){
+      c.run();
+      var out=$('.out',el), grid=$('.grid',el);
+      if(Array.from(grid.querySelectorAll('input[data-k]')).some(x=>x.type!=='checkbox'&&x.value.trim()&&num(x.value)==null)){
+        DA.toast('Geçersiz sayı var. Girdileri kontrol edin.');return;
+      }
+      const o=DA.outputs(out,PATS);
+      if(c.id==='c-abg'){
+        const steps=Array.from(out.querySelectorAll('ol.steps > li'));
+        if(!steps.length){DA.toast('pH, pCO₂ ve HCO₃⁻ değerlerini kontrol edin.');return}
+        o.results=steps.map(li=>{
+          const copy=li.cloneNode(true),head=copy.querySelector('b');
+          const name=head?DA.clean(head.textContent).replace(/:$/,''):'Değerlendirme';
+          if(head)head.remove();
+          return [name,'','',DA.clean(copy.textContent)];
+        });
+        o.notes=Array.from(out.querySelectorAll(':scope > .box,:scope > .warn')).map(x=>'Uyarı · '+DA.clean(x.textContent));
+        out.querySelectorAll('details.dx').forEach(dx=>{
+          o.notes.push(DA.clean(dx.querySelector('summary').textContent));
+          dx.querySelectorAll('li').forEach(x=>o.notes.push(DA.clean(x.textContent)));
+        });
+      }
+      if(!o.results.length&&!out.querySelector('.steps li,.box:not(.warn):not(.crit)')){
+        DA.toast('Sonuç oluşmadı. Gerekli alanları kontrol edin.');return;
+      }
+      var item={interpretation:c.id==='c-abg',title:c.title,sub:c.sub,inputs:DA.inputs(grid),results:o.results,notes:o.notes};
+      if(direct)DA.open([item],'');else DA.add(item);
+    }
+    b.addEventListener('click',()=>report(false));quick.addEventListener('click',()=>report(true));
+    for(const ev of ['input','change'])el.addEventListener(ev,()=>DA.invalidate(c.title));
+    el.querySelector('[data-fill]')?.addEventListener('click',()=>DA.invalidate(c.title));
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-da-drug]'); if (!b) return;
