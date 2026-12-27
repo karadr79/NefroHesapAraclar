@@ -331,7 +331,7 @@ body{font-size:15.5px;line-height:1.5}
       <div class="box info"><b>Kullanım koşulu.</b> Bu uygulama eğitim ve hızlı başvuru amaçlıdır; klinik kararın ve kurum protokollerinin yerini almaz. Hasta tanımlayıcı veri toplamaz ve sunucuya veri göndermez.</div>
       <dl class="facts">
         <dt>Hazırlayan</dt><dd>Prof. Dr. Ekrem KARA</dd>
-        <dt>Sürüm</dt><dd>0.7.4 · 27 Aralık 2026</dd>
+        <dt>Sürüm</dt><dd>0.7.5 · 27 Aralık 2026</dd>
         <dt>Formül testleri</dt><dd>108 referans olgu, 108 geçti</dd>
         <dt>Onaylı ilaç</dt><dd id="onay-sayi"></dd>
         <dt>Çevrimdışı</dt><dd id="sw-state">Denetleniyor…</dd>
@@ -965,14 +965,8 @@ var ILAC = [
   bantlar:[[30,I,'Doz ayarı gerekmez'],[10,30,'500/125 mg q12 sa'],[0,10,'500/125 mg q24 sa']],
   hd:'500/125 mg q24 sa; HD sırasında ve sonunda ek doz', ekDoz:'Evet', pd:'500/125 mg q24 sa', crrt:'Veri sınırlı',
   not:'CrCl <30\'da 875/125 mg tablet ve uzatılmış salımlı form kullanılmaz.', kaynak:'FDA prospektüsü (Augmentin); KÜB' },
-{ id:'sipro', ad:'Siprofloksasin', grup:'Antimikrobiyal', temel:'CrCl',
-  bantlar:[[30,I,'Standart doz: oral 500–750 mg q12 sa; IV 400 mg q12 sa'],[10,30,'Doz %50 azaltılır: oral 250–500 mg q12 sa; IV 200–400 mg q12 sa'],[0,10,'Oral 250–500 mg q24 sa']],
-  hd:'Oral 250–500 mg q24 sa veya IV 200 mg q12 sa; HD sonrası', ekDoz:'Evet (doz HD sonrası)', pd:'Oral 250–500 mg q24 sa (veya IP 50 mg/L)', crrt:'IV 200–400 mg q12 sa',
-  not:'Fosfat bağlayıcı, kalsiyum, demir ile en az 2 sa arayla verin. QT uzaması, tendinopati.', kaynak:'Nefroloji Kaynaklar eBook (Oxford Handbook of Dialysis Bl.18; Nephrology Secrets Bl.25; Absolute Nephrology Review Bl.7)' },
-{ id:'levo', ad:'Levofloksasin', grup:'Antimikrobiyal', temel:'CrCl',
-  bantlar:[[50,I,'500 veya 750 mg q24 sa'],[20,50,'500 mg yükleme, sonra 250 mg q24 sa'],[10,20,'500 mg yükleme, sonra 125 mg q24 sa veya 250 mg q48 sa'],[0,10,'500 mg yükleme, sonra 125 mg q24 sa veya 500 mg q48 sa']],
-  hd:'500 mg yükleme, sonra 125 mg q24 sa veya 500 mg q48 sa', ekDoz:'Hayır', pd:'500 mg yükleme, sonra 125 mg q24 sa', crrt:'250–500 mg q24 sa',
-  not:'Fosfat bağlayıcılarla şelasyon; QT uzaması.', kaynak:'Nefroloji Kaynaklar eBook (Oxford Handbook of Dialysis Bl.18; Nephrology Secrets Bl.25; Absolute Nephrology Review Bl.7)' },
+{ id:'sipro', ad:'Siprofloksasin', grup:'Antimikrobiyal', beklemede:true },
+{ id:'levo', ad:'Levofloksasin', grup:'Antimikrobiyal', beklemede:true },
 { id:'tmpsmx', ad:'Trimetoprim-sülfametoksazol', grup:'Antimikrobiyal', temel:'CrCl',
   yukleme:'PJP tedavisi TMP 15–20 mg/kg/gün, 3–4 doza bölünmüş; profilaksi 480 mg/gün veya 960 mg gün aşırı',
   bantlar:[[30,I,'Normal doz'],[15,30,'Doz %50 azaltılır'],[0,15,'Önerilmez; zorunluysa doz %50 azaltılır']],
@@ -1001,14 +995,8 @@ var ILAC = [
   hd:'Ayar yok; HD günü doz HD sonrası', ekDoz:'Doz HD sonrası', pd:'Ayar yok', crrt:'Ayar yok',
   not:'KBH\'de metabolit birikimi; trombositopeni ve laktik asidoz daha sık, haftalık tam kan sayımı.', kaynak:'FDA prospektüsü (Zyvox)' },
 // ---------------- Nöroloji ----------------
-{ id:'gabapentin', ad:'Gabapentin', grup:'Nöroloji / analjezik', temel:'CrCl',
-  bantlar:[[60,I,'300–600 mg günde 3 (900–1800 mg/gün)'],[30,60,'200–300 mg günde 2'],[15,30,'200–300 mg q24 sa'],[0,15,'100–300 mg q24 sa veya gün aşırı']],
-  hd:'Diyaliz günlerinde HD sonrası 200–300 mg ek doz', ekDoz:'Evet', pd:'300 mg q48 sa veya 100 mg q24 sa', crrt:'100–300 mg q24 sa',
-  not:'Diyaliz hastasında sedasyon, ataksi, düşme; düşük başlayın.', kaynak:'Nefroloji Kaynaklar eBook (Oxford Handbook of Dialysis Bl.18; Nephrology Secrets Bl.25; Absolute Nephrology Review Bl.7)' },
-{ id:'pregabalin', ad:'Pregabalin', grup:'Nöroloji / analjezik', temel:'CrCl',
-  bantlar:[[60,I,'150–600 mg/gün, 2–3 doza bölünmüş'],[30,60,'75–300 mg/gün'],[15,30,'25–150 mg/gün'],[0,15,'25–75 mg q24 sa']],
-  hd:'25–75 mg/gün idame; HD günlerinde HD sonrası 25–50 mg ek', ekDoz:'Evet', pd:'25–50 mg q24 sa', crrt:'25–75 mg q24 sa',
-  not:'Ödem, sedasyon.', kaynak:'Nefroloji Kaynaklar eBook (Oxford Handbook of Dialysis Bl.18; Nephrology Secrets Bl.25; Absolute Nephrology Review Bl.7)' },
+{ id:'gabapentin', ad:'Gabapentin', grup:'Nöroloji / analjezik', beklemede:true },
+{ id:'pregabalin', ad:'Pregabalin', grup:'Nöroloji / analjezik', beklemede:true },
 { id:'levetirasetam', ad:'Levetirasetam', grup:'Nöroloji / analjezik', temel:'CrCl', yukleme:'750 mg',
   bantlar:[[80,I,'500–1500 mg q12 sa'],[50,80,'500–1000 mg q12 sa'],[30,50,'250–750 mg q12 sa'],[15,30,'250–500 mg q12 sa'],[0,15,'250–500 mg q24 sa']],
   hd:'750 mg yükleme; 500–1000 mg q24 sa + her HD sonrası 250–500 mg', ekDoz:'Evet', pd:'250–500 mg q24 sa', crrt:'500–1000 mg q12 sa',
