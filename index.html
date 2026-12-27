@@ -112,6 +112,12 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
 .tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
 .tag.ok { background: var(--ok-soft); color: var(--ok); } .tag.crit { background: var(--crit-soft); color: var(--crit); } .tag.pend { background: var(--pend-soft); color: var(--pend); }
 .dx { border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; font-size: 14px; }
+#c-abg .abg-summary{font-size:max(16px,1rem);font-weight:600;line-height:1.55;overflow-wrap:anywhere;color:var(--ink);background:var(--surface);border-left:4px solid var(--accent);padding:10px 12px;border-radius:6px}
+#c-abg .abg-summary b{display:block;color:var(--ink)}
+#c-abg .dx{background:var(--surface);color:var(--ink);margin-block:10px;overflow-wrap:anywhere;font-size:max(15px,1rem);line-height:1.5}
+#c-abg .dx summary{color:var(--ink);padding:10px 0;min-height:44px;box-sizing:border-box}
+#c-abg .dx li{margin-bottom:6px}
+#c-abg .dx li:first-child{list-style:none;margin-left:-18px}
 .dx summary { cursor: pointer; font-weight: 650; color: var(--accent); }
 .dx ul { margin: 6px 0 0; padding-left: 20px; } .dx p { margin: 6px 0 0; }
 table.mini { border-collapse: collapse; font-size: 13px; width: 100%; }
@@ -325,7 +331,7 @@ body{font-size:15.5px;line-height:1.5}
       <div class="box info"><b>Kullanım koşulu.</b> Bu uygulama eğitim ve hızlı başvuru amaçlıdır; klinik kararın ve kurum protokollerinin yerini almaz. Hasta tanımlayıcı veri toplamaz ve sunucuya veri göndermez.</div>
       <dl class="facts">
         <dt>Hazırlayan</dt><dd>Prof. Dr. Ekrem KARA</dd>
-        <dt>Sürüm</dt><dd>0.7.0 · 14 Aralık 2026</dd>
+        <dt>Sürüm</dt><dd>0.7.2 · 27 Aralık 2026</dd>
         <dt>Formül testleri</dt><dd>108 referans olgu, 108 geçti</dd>
         <dt>Onaylı ilaç</dt><dd id="onay-sayi"></dd>
         <dt>Çevrimdışı</dt><dd id="sw-state">Denetleniyor…</dd>
@@ -449,6 +455,11 @@ body{font-size:15.5px;line-height:1.5}
     // o: ph, pco2, hco3, na, cl, alb, [normAG=10], [osmMeas, glu, bun(birim), unit], [una,uk,ucl]
     var out = { lines: [], flags: [], primary: [], dx: [] };
     var nAG = o.normAG || 10;
+    // Yalnız kayan nokta işlem hatasını gider. Ekranda yuvarlanan değeri karar için kullanma.
+    function atBoundary(value, limits) {
+      for(const edge of limits) if(Math.abs(value-edge)<1e-10)return edge;
+      return value;
+    }
     var hMeas = pow(10, 9 - o.ph), hCalc = 24 * o.pco2 / o.hco3;
     out.hh = { hMeas: hMeas, hCalc: hCalc, diffPct: Math.abs(hMeas - hCalc) / hMeas * 100 };
     if (out.hh.diffPct > 10) out.flags.push('İç tutarlılık: pH, pCO₂ ve HCO₃⁻ Henderson–Hasselbalch ile uyuşmuyor (fark %' + r(out.hh.diffPct, 0) + '). Örneklemi ve değerleri kontrol edin.');
@@ -463,8 +474,8 @@ body{font-size:15.5px;line-height:1.5}
       if (metAlk && respAlk) { out.primary = ['Metabolik alkaloz', 'Solunumsal alkaloz']; prim = 'mixAlk'; }
       else if (metAlk) prim = 'metAlk'; else if (respAlk) prim = 'respAlk'; else prim = 'unclear';
     } else {
-      if (metAc && respAlk) { prim = 'normMix1'; out.primary = ['Metabolik asidoz', 'Solunumsal alkaloz']; }
-      else if (metAlk && respAc) { prim = 'normMix2'; out.primary = ['Metabolik alkaloz', 'Solunumsal asidoz']; }
+      if (metAc && respAlk) { prim = 'normMix1'; out.primary=['Düşük pCO₂ ve düşük HCO₃⁻. Kronik solunumsal alkalozda kompanzasyon veya karma bozukluk olası']; }
+      else if (metAlk && respAc) { prim = 'normMix2'; out.primary=['Yüksek pCO₂ ve yüksek HCO₃⁻. Kronik solunumsal asidozda kompanzasyon veya karma bozukluk olası']; }
       else if (metAc || metAlk || respAc || respAlk) prim = 'normOther';
       else prim = 'none';
     }
@@ -511,24 +522,109 @@ body{font-size:15.5px;line-height:1.5}
     if (o.na != null && o.cl != null) {
       var ag = o.na - (o.cl + o.hco3);
       var cag = o.alb != null ? ag + 2.5 * (4 - o.alb) : ag;
-      out.ag = ag; out.cag = cag; out.agHigh = cag > nAG + 2;
+      out.ag = ag; out.cag = cag; out.agHigh = atBoundary(cag,[nAG+2]) > nAG + 2;
       if (out.agHigh) {
-        out.dr = (cag - nAG) / (24 - o.hco3);
-        if (o.hco3 >= 24) out.drText = 'HCO₃⁻ ≥24 iken yüksek AG: eşlik eden metabolik alkaloz düşünün.';
-        else if (out.dr < 0.8) out.drText = 'Δ/Δ <0,8: yüksek AG\'li asidoza normal AG\'li (hiperkloremik) asidoz eşlik ediyor.';
+if(o.hco3<24)        out.dr = atBoundary((cag - nAG) / (24 - o.hco3),[0.8,1,2]);
+if(o.hco3>=24)out.flags.push('HCO₃⁻ ≥24 olduğundan Δ/Δ hesaplanmadı. ΔAG, ölçülen veya albüminle düzeltilen AG ile normal AG arasındaki farktır.');
+        else if (out.dr < 0.8) out.drText = 'Δ/Δ <0,8: yüksek AG\'li asidoza normal AG\'li (hiperkloremik) asidoz eşlik edebilir.';
         else if (out.dr < 1) out.drText = 'Δ/Δ 0,8–1: gri bölge; eşlik eden normal AG\'li asidoz olabilir.';
-        else if (out.dr <= 2) out.drText = 'Δ/Δ 1–2: saf yüksek AG\'li metabolik asidoz.';
+else if(out.dr<=2)out.drText='Δ/Δ 1–2 yüksek AG ile uyumlu. Karma süreç dışlanmaz.';
         else out.drText = 'Δ/Δ >2: eşlik eden metabolik alkaloz (ya da önceden yüksek HCO₃⁻, ör. kronik solunumsal asidoz).';
-        if (metAc || prim === 'mixAc' || prim === 'normMix1' || o.hco3 < 24) out.dx.push('HAGMA');
-      } else if (metAc) out.dx.push('NAGMA');
+      }
     }
-    if (metAlk) out.dx.push('MALK');
+    // Normal pH tek başına mikst bozukluğu dışlamaz.
+    if(out.agHigh && !acidemia && !alkalemia){
+      out.primary=['pH normal aralıkta. Yüksek anyon açığı metabolik asidozu düşündürür. Eşlik eden süreçler pH değişimini maskeleyebilir'];
+      if(o.hco3<24){
+        const mid=1.5*o.hco3+8;
+        out.comp={name:'Winter · metabolik asidoz varsayımıyla',lo:mid-2,hi:mid+2,meas:o.pco2,var:'pCO₂'};
+        if(o.pco2<mid-2)out.respHint='RAL';
+        if(o.pco2>mid+2)out.respHint='RA';
+        if(out.respHint)out.primary.push(out.respHint==='RA'?'Olası solunumsal asidoz':'Olası solunumsal alkaloz');
+      }
+    }
+    if(out.agHigh && o.hco3>=24){
+      out.deltaAG=out.cag-nAG;
+      out.adjustedHCO3=atBoundary(o.hco3+out.deltaAG,[29]);
+      out.alkHint=out.adjustedHCO3>29;
+    }
+    if(!out.agHigh && (prim==='normMix1'||prim==='normMix2')){
+      const lowCO2=prim==='normMix1';
+      const tens=Math.abs(o.pco2-40)/10;
+      const lower=lowCO2?24-5*tens:24+3*tens;
+      const upper=lowCO2?24-4*tens:24+4*tens;
+      const measured=atBoundary(o.hco3,[lower,upper]);
+      out.withinChronic=measured>=lower && measured<=upper;
+      out.comp={name:lowCO2?'Kronik solunumsal alkaloz varsayımıyla, her 10 mmHg düşüşte 4–5 mmol/L azalma':'Kronik solunumsal asidoz varsayımıyla, her 10 mmHg artışta 3–4 mmol/L artış',lo:lower,hi:upper,meas:o.hco3,var:'HCO₃⁻ (mmol/L)'};
+    }
+    // Ayırıcı tanıyı kompanzasyon yönünden değil, yorumlanmış bileşenlerden üret.
+    out.dxReason = {};
+    function addDx(key, reason) {
+      if (out.dx.indexOf(key) < 0) { out.dx.push(key); out.dxReason[key] = reason; }
+    }
+    function metabolicAcid(reason) {
+      addDx(out.ag == null ? 'MA' : out.agHigh ? 'HAGMA' : 'NAGMA', reason);
+    }
+    var first = 'Birincil bileşen', both = 'Mikst bozukluk', extra = 'Beklenen kompanzasyon dışında', alt = 'Olası bileşen · normal pH';
+    if(prim==='metAc') metabolicAcid(first);
+    if(prim==='metAlk') addDx('MALK',first);
+    if(prim==='respAc') addDx('RA',first);
+    if(prim==='respAlk') addDx('RAL',first);
+    if(prim==='mixAc'){metabolicAcid(both);addDx('RA',both)}
+    if(prim==='mixAlk'){addDx('MALK',both);addDx('RAL',both)}
+    if(out.agHigh && !acidemia && !alkalemia){
+      addDx('HAGMA','Yüksek AG · pH normal aralıkta');
+      if(out.respHint)addDx(out.respHint,'Olası bileşen · Winter aralığı dışında');
+      if(o.hco3>=24 && respAc)addDx('RA','Olası bileşen · CO₂ yüksekliği kompanzasyon da olabilir');
+    } else if(out.withinChronic){
+      addDx(prim==='normMix1'?'RAL':'RA','Olası solunumsal süreç · kronik kompanzasyonla uyumlu');
+    } else if(prim==='normMix1'){addDx('RAL',alt);metabolicAcid('Olası ek süreç · düşük HCO₃⁻ kompanzasyon da olabilir')}
+    if(prim==='normMix2' && !out.agHigh && !out.withinChronic){addDx('RA',alt);addDx('MALK','Olası ek süreç · yüksek HCO₃⁻ kompanzasyon da olabilir')}
+    if (out.primary.length>1 && (prim==='metAc'||prim==='metAlk')) addDx(comp.meas>comp.hi?'RA':'RAL',extra);
+    if (out.primary.length>1 && (prim==='respAc'||prim==='respAlk')) {
+      if (comp.meas<comp.acute) metabolicAcid(extra); else addDx('MALK',extra);
+    }
+    out.chlorideRelevant=out.dx.includes("MALK") && prim!=="normMix2";
+    if(out.agHigh){
+      addDx('HAGMA','Yüksek AG · olası ek süreç');
+      if(out.dr<1) addDx('NAGMA',out.dr<0.8?'Δ/Δ düşük · olası ek süreç':'Δ/Δ gri bölgede · olası ek süreç');
+      if(out.alkHint) addDx('MALK','Olası ek süreç · önceki HCO₃⁻ yüksekliği veya kronik CO₂ retansiyonu da düşünülmeli');
+      if(out.dr>2) addDx('MALK','Δ/Δ yüksek · önceden yüksek HCO₃⁻ da olası');
+    }
     if (o.osmMeas != null && o.glu != null && o.bun != null) {
       out.osmCalc = calcOsm(o.na, o.glu, o.bun, o.unit);
       out.og = o.osmMeas - out.osmCalc;
       if (out.og > 10) out.flags.push('Ozmolal açık >10 mOsm/kg: toksik alkol (metanol, etilen glikol), propilen glikol, mannitol araştırın.');
     }
     if (o.una != null && o.uk != null && o.ucl != null) out.uag = uag(o.una, o.uk, o.ucl);
+    // Aynı bileşenlerden tek bir özet üret. Belirsizlik açıklamasını ayrı tut.
+    const dualAcid = out.dx.includes('HAGMA') && out.dx.includes('NAGMA');
+    const names = {
+      MA:'metabolik asidoz', HAGMA:dualAcid?'yüksek AG’li metabolik asidoz':'metabolik asidoz',
+      NAGMA:dualAcid?'normal AG’li metabolik asidoz':'metabolik asidoz',
+      MALK:'metabolik alkaloz', RA:'solunumsal asidoz', RAL:'solunumsal alkaloz'
+    };
+    const uncertainPair = !out.agHigh && (prim==='normMix1'||prim==='normMix2');
+    const secondaryAcid = (prim==='respAc'||prim==='respAlk') && out.primary.length>1 && comp.meas<comp.acute;
+    const terms = out.dx.map(function(k,i){
+      if(i===0){
+        if(prim==='respAc'||prim==='respAlk')return out.primary[0];
+        return (uncertainPair?'Olası ':'')+(uncertainPair?names[k]:names[k][0].toLocaleUpperCase('tr')+names[k].slice(1));
+      }
+      const tentative=uncertainPair || (k==='NAGMA' && dualAcid && out.dr>=0.8) ||
+        (k==='RA' && prim==='normMix2') || (k==='HAGMA' && !secondaryAcid);
+      return (tentative?'olası eşlik eden ':'eşlik eden ')+names[k];
+    });
+    out.summary=terms.length?terms.join(' + '):out.primary.join(' + ');
+    out.summaryNote=[];
+    if(out.withinChronic){
+      out.summaryNote.push('HCO₃⁻ beklenen kronik kompanzasyon aralığında. Ek metabolik bozukluk tek başına bu ölçümle gösterilemez. Önceki kan gazı ve klinik süre ile karşılaştırın.');
+      if(out.ag==null)out.summaryNote.push('Na veya Cl eksik olduğu için yüksek anyon açığı dışlanamadı.');
+    } else if(uncertainPair)out.summaryNote.push(out.primary[0]+'.');
+    if(out.agHigh && !acidemia && !alkalemia)out.summaryNote.push('Normal pH mikst bozukluğu dışlamaz. Yüksek anyon açığı metabolik asidozu düşündürür.');
+    if(out.dr>2 || out.alkHint)out.summaryNote.push('Metabolik alkaloz olasılığını önceki HCO₃⁻ yüksekliği ve kronik CO₂ retansiyonu ile karşılaştırın.');
+    if(prim==='normMix2' && out.agHigh)out.summaryNote.push('Yüksek pCO₂ kompanzasyona da bağlı olabilir.');
+    if(out.dx.length && (prim==='normOther'||prim==='unclear'))out.summaryNote.push(out.primary[0]+'.');
     return out;
   }
 
@@ -1378,28 +1474,50 @@ card('elektrolit', 'c-abg', 'Asit–baz çözücü', 'Birincil bozukluk · kompa
   function (v) {
     if (!need(v, ['ph', 'pco2', 'hco3'])) return NEED;
     var a = C.abg({ ph: v.ph, pco2: v.pco2, hco3: v.hco3, na: v.na, cl: v.cl, alb: v.alb, normAG: v.nag || 10, osmMeas: v.osm, glu: v.glu, bun: v.bun, unit: unit, una: v.una, uk: v.uk, ucl: v.ucl });
+if(a.ag!=null)a.flags.push('AG yüksekliği için uygulama eşiği · normal AG + 2 mmol/L. Yerel laboratuvar aralığını kullanın.');
+if(a.ag!=null&&v.nag==null)a.flags.push('Normal AG girilmedi. Hesapta 10 mmol/L kullanıldı.');
     var h = '<ol class="steps">';
     h += '<li><b>pH ' + f(v.ph, 2) + ':</b> ' + a.state + '.</li>';
-    h += '<li><b>Birincil bozukluk:</b> ' + a.primary.join(' + ') + '.</li>';
+    h += '<li class="abg-summary"><b>Birincil bozukluk:</b> ' + a.summary + '.</li>';
+    if(a.summaryNote.length) h+='<li><b>Yorum:</b> '+a.summaryNote.join(' ')+'</li>';
     if (a.comp) {
       if (a.comp.lo != null) h += '<li><b>Kompanzasyon (' + a.comp.name + '):</b> beklenen ' + a.comp.var + ' ' + f(a.comp.lo, 1) + '–' + f(a.comp.hi, 1) + ', ölçülen ' + f(a.comp.meas, 1) + '.</li>';
       else h += '<li><b>Kompanzasyon (' + a.comp.name + '):</b> beklenen ' + a.comp.var + ' akut ≈' + f(a.comp.acute, 1) + ', kronik ' + f(Math.min(a.comp.chLo, a.comp.chHi), 1) + '–' + f(Math.max(a.comp.chLo, a.comp.chHi), 1) + '; ölçülen ' + f(a.comp.meas, 1) + '.</li>';
     }
+    function ratioLabel(x){
+      const rounded=Number(x.toFixed(2));
+      if([0.8,1,2].includes(rounded)&&x!==rounded)return (x>rounded?'&gt; ':'&lt; ')+f(rounded,2);
+      return f(x,2);
+    }
     if (a.ag != null) {
-      h += '<li><b>Anyon açığı:</b> ' + f(a.ag, 1) + (v.alb != null ? ', albüminle düzeltilmiş ' + f(a.cag, 1) : '') + ' mmol/L → ' + (a.agHigh ? '<span class="tag crit">yüksek</span>' : '<span class="tag ok">normal</span>') + '</li>';
-      if (a.dr != null) h += '<li><b>Δ/Δ = ' + f(a.dr, 2) + ':</b> ' + a.drText + '</li>';
+      h += '<li><b>Anyon açığı:</b> ' + f(a.ag, 1) + (v.alb != null ? ', albüminle düzeltilmiş ' + f(a.cag, 1) : '') + ' mmol/L → ' + (a.agHigh ? '<span class="tag crit">yüksek</span>' : '<span class="tag">yüksek eşik aşılmadı</span>') + '</li>';
+      if (a.dr != null) h += '<li><b>Δ/Δ ' + (ratioLabel(a.dr).startsWith('&')?'':'= ') + ratioLabel(a.dr) + ':</b> ' + a.drText + '</li>';
+    }
+    if(a.adjustedHCO3!=null){
+      h+='<li><b>ΔAG ile düzeltilmiş HCO₃⁻:</b> '+f(v.hco3,1)+' + '+f(a.deltaAG,1)+' = '+f(a.adjustedHCO3,1)+' mmol/L. '+(a.alkHint?'29 mmol/L üzerinde. Metabolik alkaloz veya önceden yüksek HCO₃⁻ olası.':'Bu ölçüt tek başına ek bir alkalozu desteklemiyor.')+' Yerel referans aralığı ve önceki ölçümlerle karşılaştırın.</li>';
     }
     if (a.og != null) h += '<li><b>Ozmolal açık:</b> ' + f(a.og, 0) + ' mOsm/kg (hesaplanan ' + f(a.osmCalc, 0) + ').</li>';
     if (a.uag != null) h += '<li><b>İdrar anyon açığı:</b> ' + f(a.uag, 0) + ' → ' + (a.uag < 0 ? 'NH₄⁺ atılımı korunmuş; GİS kaybı (ishal) lehine.' : 'NH₄⁺ atılımı yetersiz; RTA (tip 1/4) veya KBH lehine.') + ' Ketonüri ve idrar Na <20 iken güvenilmez.</li>';
-    if (v.ucl != null && a.dx.indexOf('MALK') >= 0) h += '<li><b>İdrar Cl ' + f(v.ucl, 0) + ':</b> ' + (v.ucl < 20 ? 'klora yanıtlı (volüm/klor açığı).' : 'klora dirençli; kan basıncına göre ayırın.') + '</li>';
+    if (v.ucl != null && a.chlorideRelevant) h += '<li><b>İdrar Cl ' + f(v.ucl, 0) + ':</b> ' + (v.ucl < 20 ? 'klora yanıtlı (volüm/klor açığı).' : 'klora dirençli; kan basıncına göre ayırın.') + '</li>';
     h += '</ol>';
     a.flags.forEach(function (x) { h += box('warn', '', x); });
     var DX = {
+      RA: ['Solunumsal asidoz','Alveoler hipoventilasyon · solunum merkezini baskılayan opioidler, sedatifler veya beyin sapı lezyonları','Hava yolu ve akciğer · KOAH alevlenmesi, ağır astım, ileri parankim hastalığı','Solunum pompası · nöromüsküler güçsüzlük, göğüs duvarı kısıtlılığı, obezite hipoventilasyonu','Ventilasyon desteğinde yetersiz alveoler ventilasyon veya artmış ölü boşluk. Önceki kan gazı ve klinik seyirle karşılaştırın.'],
+      RAL: ['Solunumsal alkaloz','Hipoksemi veya pulmoner nedenler · pulmoner emboli, pnömoni, pulmoner ödem, yüksek irtifa','Artmış solunum dürtüsü · sepsis, ateş, ağrı, gebelik, karaciğer hastalığı, santral sinir sistemi lezyonları','İlaç ve cihaz · salisilat maruziyeti, mekanik ventilasyonda aşırı dakika ventilasyonu','Anksiyete ilişkili hiperventilasyonu organik nedenler değerlendirildikten sonra düşünün.'],
+      MA: ['Metabolik asidoz · AG hesaplanamadı','AG ayrımı için aynı örnekten Na ve Cl, düzeltme için albümin gerekir.','Yüksek AG olasılıkları · laktik asidoz, ketoasidoz, böbrek yetmezliği, toksik alkoller ve salisilatlar','Normal AG olasılıkları · ishal ve diğer bikarbonat kayıpları, renal tübüler asidoz, klorür yükü'],
+
       HAGMA: ['Yüksek AG\'li metabolik asidoz', 'Laktik asidoz (tip A: şok, hipoksi; tip B: metformin, karaciğer yetmezliği, propofol; D-laktat)', 'Ketoasidoz: diyabetik, alkolik, açlık; SGLT2i ile öglisemik', 'Üremi (ileri KBH veya AKI)', 'Toksik alkol: metanol, etilen glikol (ozmolal açık)', 'Salisilat (+ solunumsal alkaloz)', 'Piroglutamik asit (kronik parasetamol), propilen glikol'],
       NAGMA: ['Normal AG\'li (hiperkloremik) metabolik asidoz', 'GİS: ishal, pankreas/safra fistülü, üreterosigmoidostomi, ileal kondüit', 'Renal: proksimal RTA (tip 2, Fanconi), distal RTA (tip 1), tip 4 RTA (hipoaldosteronizm, RAAS blokörü, trimetoprim, takrolimus)', 'Karbonik anhidraz inhibitörleri (asetazolamid, topiramat)', 'Yüksek hacimli %0,9 NaCl (dilüsyonel)', 'Erken KBH, DKA tedavisi sonrası ketonüri'],
       MALK: ['Metabolik alkaloz', 'Klora yanıtlı (idrar Cl <20): kusma, nazogastrik aspirasyon, geçmiş diüretik, posthiperkapni, villöz adenom, konjenital kloridore', 'Klora dirençli + hipertansiyon: primer hiperaldosteronizm, renovasküler HT, Cushing, Liddle, meyan kökü/AME', 'Klora dirençli + normotansiyon: aktif diüretik, Bartter, Gitelman, ağır hipokalemi (K <2), masif transfüzyon (sitrat)']
     };
-    a.dx.forEach(function (d) { var L = DX[d]; h += '<details class="dx"><summary>' + L[0] + ' · ayırıcı tanı</summary><ul><li>' + L.slice(1).join('</li><li>') + '</li></ul></details>'; });
+    if(a.dx.length){
+      h+='<h4>Ayırıcı tanı ve etiyoloji</h4>';
+      a.dx.forEach(function(d,i){
+        var L=DX[d];
+        h+='<details class="dx" data-dx="'+d+'" open><summary>'+(i+1)+'. '+L[0]+' · ayırıcı tanı</summary><ul><li><b>'+a.dxReason[d]+'</b></li><li>'+L.slice(1).join('</li><li>')+'</li></ul></details>';
+      });
+      h+='<p class="dx-info">Bunlar olası nedenlerdir. Beklenen kompanzasyon ayrı bir bozukluk sayılmaz. Öykü, önceki kan gazları ve ek tetkiklerle birlikte değerlendirin. Kaynak · Merck Manual Professional, Acid-Base Disorders, Respiratory Acidosis ve Respiratory Alkalosis.</p>';
+    }
     return h;
   });
 
@@ -1972,7 +2090,7 @@ document.addEventListener('DOMContentLoaded', function () {
           return [name, '', '', DA.clean(copy.textContent)];
         });
         if (!rows.length) { DA.toast('Asit–baz sonucu hesaplanamadı'); return; }
-        var notes = Array.from(out.querySelectorAll('.box, details.dx summary, details.dx li'), function (x) {
+        var notes = Array.from(out.querySelectorAll('.box, .dx-info, details.dx summary, details.dx li'), function (x) {
           return (x.classList.contains('box') ? 'Uyarı · ' : '') + DA.clean(x.textContent);
         });
         var inputs = DA.inputs(grid);
