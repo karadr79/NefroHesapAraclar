@@ -331,7 +331,7 @@ body{font-size:15.5px;line-height:1.5}
       <div class="box info"><b>Kullanım koşulu.</b> Bu uygulama eğitim ve hızlı başvuru amaçlıdır; klinik kararın ve kurum protokollerinin yerini almaz. Hasta tanımlayıcı veri toplamaz ve sunucuya veri göndermez.</div>
       <dl class="facts">
         <dt>Hazırlayan</dt><dd>Prof. Dr. Ekrem KARA</dd>
-        <dt>Sürüm</dt><dd>0.7.5 · 27 Aralık 2026</dd>
+        <dt>Sürüm</dt><dd>0.7.6 · 27 Aralık 2026</dd>
         <dt>Formül testleri</dt><dd>108 referans olgu, 108 geçti</dd>
         <dt>Onaylı ilaç</dt><dd id="onay-sayi"></dd>
         <dt>Çevrimdışı</dt><dd id="sw-state">Denetleniyor…</dd>
@@ -1910,6 +1910,87 @@ card('modul', 'c-steroid', 'Steroid eşdeğer dozu', 'Glukokortikoid dönüşüm
 /* =================== İLAÇ =================== */
 var drugFilter = { q: '', g: 'Tümü' };
 function bandHit(b, val) { return val != null && val >= b[0] && val < b[1]; }
+var DRUG_REFERENCE = {
+  "valgan": [
+    "Erişkin ürün tabloları mutlak kreatinin klirensini kullanır; indeksli eGFR bunun yerine geçmez. Avalcept film tablet KÜB’ü hemodiyalizde tablet önermez. Avalcept ve Valcyte oral çözelti KÜB’lerinde hemodiyalize özgü ayrı şemalar vardır; bazı diyaliz dışı bantlarda da tablet ve çözelti farklıdır. Düşük klirens tek başına hemodiyaliz demek değildir. Nakil sonrası CMV profilaksisi ve CMV hastalığının tedavisi ayrı değerlendirilir.",
+    [
+      [
+        "TİTCK · Avalcept tablet §4.2",
+        "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/AVALCEPT450mgfilmtabletKB_4e228528-0d2e-4a00-8f52-c34214d47068.pdf#page=4"
+      ],
+      [
+        "TİTCK · Avalcept oral çözelti §4.2",
+        "https://titck.gov.tr/storage/Archive/2024/kubKtAttachments/AVALCEPTKB_e72415f0-d569-494c-8a76-bfdc94ca284c.pdf#page=7"
+      ],
+      [
+        "TİTCK · Valcyte oral çözelti §4.2",
+        "https://titck.gov.tr/storage/Archive/2022/kubKtAttachments/yaynlanacakkbvalcyte50mgmloralztozu_cf58bb69-a7fa-4b08-b7a6-101769e66164.pdf#page=4"
+      ],
+      [
+        "2025 nakil CMV uzlaşısı · Tablo 5",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12180710/"
+      ]
+    ]
+  ],
+  "oseltamivir": [
+    "İnfluenza tedavisi ve profilaksisi farklı şemalardır; profilaksi, tedavi dozunu genel olarak yarıya indirmek değildir. SELTAVİR kapsül KÜB’ü böbrek fonksiyonunu kreatinin klirensiyle değerlendirir; hemodiyaliz ve sürekli ayaktan periton diyalizi için ayrı açıklamalar verir. Profilaksi tablosunu, tekrar eden tedavi başlığına değil, üstündeki profilaksi açıklamasına göre okuyun.",
+    [
+      [
+        "TİTCK · SELTAVİR kapsül §4.2",
+        "https://titck.gov.tr/storage/Archive/2026/kubKtAttachments/TTCKOnaylKBSELTAVR_17_03_2026.pdf#page=4"
+      ]
+    ]
+  ],
+  "sitagliptin": [
+    "JANUVIA KÜB’ü, orta böbrek yetmezliğinde doz ayarı için eski karttaki 50 yerine 45 sınırını kullanır. KÜB’deki renal ölçüt ve birim ile ekrandaki tahminin aynı olduğu doğrulanmadan bu eşik otomatik uygulanmaz.",
+    [
+      [
+        "MSD Türkiye · JANUVIA KÜB §4.2",
+        "https://www.msd.com.tr/wp-content/uploads/sites/69/2021/08/JANUVIA-100-mg-Film-Kapli-Tablet_KUB_09022022.pdf#page=2"
+      ]
+    ]
+  ],
+  "sipro": [
+    "Oral tablet ve intravenöz infüzyon ayrı ürünlerdir. Aşağıdaki iki KÜB böbrek fonksiyonu tablosunda 1,73 m²’ye indeksli kreatinin klirensini kullanır; mutlak klirensle doğrudan karşılaştırılmaz. Ürüne ve uygulama yoluna özgü diyaliz satırı ayrıca kontrol edilir.",
+    [
+      [
+        "TİTCK · CİPRO tablet §4.2",
+        "https://titck.gov.tr/storage/Archive/2023/kubKtAttachments/kubtemizcipro500_fd8c2b56-6c17-4c20-9bcb-ccb089dbb42b.pdf#page=6"
+      ],
+      [
+        "TİTCK · SLOXACİN IV §4.2",
+        "https://titck.gov.tr/storage/Archive/2023/kubKtAttachments/SLOXACN200mg100mLIVinfzyonlukzeltikb_850f6135-ce7b-4e2e-b9d2-e9b8b2a0aa48.pdf#page=5"
+      ]
+    ]
+  ],
+  "levo": [
+    "LEVONAT tablet KÜB’ünde ilk doz ve sonraki dozlar ayrı değerlendirilir. Böbrek fonksiyonu tablosu kreatinin klirensi tam 50 mL/dk olan hastayı da kapsar; başlangıç şeması enfeksiyona göre seçilir. Hemodiyaliz satırı genel bir alternatif şemayla değiştirilmez.",
+    [
+      [
+        "TİTCK · LEVONAT tablet §4.2",
+        "https://titck.gov.tr/storage/Archive/2026/kubKtAttachments/LEVONAT500mgfilmkapltabletkub_01_04_2026.pdf#page=3"
+      ]
+    ]
+  ],
+  "gabapentin": [
+    "GABASET KÜB’ü, daha önce gabapentin kullanmamış anürik hemodiyaliz hastasının başlangıcını, böbrek fonksiyonuna göre ayarlanan idame ve seans sonrası ek dozdan ayrı ele alır. Tek bir hemodiyaliz satırı bu iki durumu karşılamaz.",
+    [
+      [
+        "TİTCK · GABASET §4.2",
+        "https://www.titck.gov.tr/storage/Archive/2026/kubKtAttachments/uygunkub100_851edd39-a3ea-46c0-afad-302f68905cc7.pdf#page=4"
+      ]
+    ]
+  ],
+  "pregabalin": [
+    "LYPRE KÜB’ü günlük dozu kreatinin klirensine göre ele alır ve dört saatlik hemodiyaliz sonrası tek ek dozu günlük dozdan ayrı gösterir. Seans sonrası ek doz günlük idamenin yerine geçmez.",
+    [
+      [
+        "TİTCK · LYPRE §4.2",
+        "https://www.titck.gov.tr/storage/Archive/2026/kubKtAttachments/UYGUNlypre75kb_05_01_2026.pdf#page=3"
+      ]
+    ]
+  ]
+};
 function renderDrugs() {
   var k = kidney(), groups = ['Tümü'].concat(ILAC.map(function (d) { return d.grup; }).filter(function (g, i, a) { return a.indexOf(g) === i; }));
   $('#drug-groups').innerHTML = groups.map(function (g) { return '<button type="button" class="pill' + (g === drugFilter.g ? ' on' : '') + '" data-g="' + g + '">' + g + '</button>'; }).join('');
@@ -1917,8 +1998,13 @@ function renderDrugs() {
   var list = ILAC.filter(function (d) { return (drugFilter.g === 'Tümü' || d.grup === drugFilter.g) && (!q || d.ad.toLocaleLowerCase('tr').indexOf(q) >= 0); });
   $('#drug-ctx').innerHTML = 'Vurgulanan satır: <b>CrCl ' + f(k.crcl, 0) + '</b> mL/dk (' + (k.cgw ? k.cgw.kind : '—') + ' kilo) · <b>eGFR ' + f(k.egfrBest, 0) + '</b>' + (P.mode !== 'yok' ? ' · <b>' + P.mode.toUpperCase() + '</b>' : '');
   $('#drug-list').innerHTML = list.map(function (d) {
-    if (d.beklemede) return '<article class="drug"><header><h3>' + d.ad + '</h3><span class="tag pend">İncelemede</span></header>' +
-      '<p class="note">Doz önerisi geçici olarak durduruldu. Doz kararı için önceki uygulama çıktılarını kullanmayın.</p>' + (d.id === 'valgan' ? '<p class="note">Böbrek fonksiyonuna göre doz tablosu, mutlak kreatinin klirensini (mL/dk) esas alır; 1,73 m²’ye indeksli eGFR aynı ölçüt değildir. Hemodiyaliz durumu düşük bir böbrek fonksiyonu değerinden çıkarılamaz. Türkiye’deki Avalcept film tablet KÜB’ü hemodiyalizde bu tableti önermez. 2025 nakil uzlaşısında yer alan oral hemodiyaliz şeması yalnız oral çözelti içindir; tableti bölerek uygulanmaz. Koruma ve tedavi ayrı değerlendirilir.</p><p class="src"><a href="https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/AVALCEPT450mgfilmtabletKB_4e228528-0d2e-4a00-8f52-c34214d47068.pdf#page=4" target="_blank" rel="noopener noreferrer">TİTCK · Avalcept KÜB §4.2</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12180710/" target="_blank" rel="noopener noreferrer">2025 uluslararası CMV uzlaşısı · Tablo 5</a></p>' : '') + '</article>';
+    if (d.beklemede) {
+      var ref = DRUG_REFERENCE[d.id];
+      var refs = ref ? ref[1].map(function (a) { return '<a href="' + a[1] + '" target="_blank" rel="noopener noreferrer">' + a[0] + '</a>'; }).join(' · ') : '';
+      return '<article class="drug"><header><h3>' + d.ad + '</h3><span class="tag pend">' + (ref ? 'Ürün bilgisi' : 'İncelemede') + '</span></header>' +
+        (ref ? '<p class="note">' + ref[0] + '</p><p class="src">' + refs + '</p>' : '') +
+        '<p class="note">Otomatik doz ve doz raporu yok. Önceki uygulama çıktılarını doz kararı için kullanmayın.</p></article>';
+    }
     var val = d.temel === 'CrCl' ? k.crcl : k.egfrBest, dial = P.mode !== 'yok';
     var bands = d.bantlar.map(function (b) {
       var lab = b[1] >= 999 ? (b[0] === 0 ? 'Tüm düzeyler' : '≥' + b[0]) : b[0] === 0 ? '<' + b[1] : b[0] + '–' + (b[1] - 1);
