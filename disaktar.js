@@ -405,7 +405,14 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
       exportNow(b.dataset.f);
     });
   }
-  function cur() { return TMP || LIST; }
+  function allowed(item) { return !CFG.allowItem || CFG.allowItem(item); }
+  function cur() {
+    if (CFG.allowItem) {
+      LIST = LIST.filter(allowed);
+      if (TMP) return TMP.filter(allowed);
+    }
+    return TMP || LIST;
+  }
   function render() {
     var L = cur();
     UI.fab.hidden = !!CFG.noFab; UI.fab.classList.toggle('da-dk', isDark()); UI.fab.querySelector('b').textContent = LIST.length; UI.fab.querySelector('b').hidden = !LIST.length;
@@ -441,6 +448,7 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
     save(bytes, name, mime).then(function (r) { if (r === 'saved') toast(name + ' indirildi'); });
   }
   function add(item) {
+    if (!allowed(item)) return;
     mount(); item.time = item.time || stamp(new Date()).slice(-5);
     var i = LIST.map(function (x) { return x.title; }).indexOf(item.title);
     if (i >= 0) LIST[i] = item; else LIST.push(item);
@@ -453,8 +461,8 @@ var FONTS={r:{b:"AAEAAAAPAIAAAwBwR0RFRgTGBPMAAGTkAAAATEdQT1NEdkx1AABlMAAAACBHU1V
   root.DA = {
     config: function (c) { for (var k in c) CFG[k] = c[k]; if (UI) document.documentElement.style.setProperty('--da-c', CFG.color); var go = function () { mount(); render(); }; if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); },
     add: add, open: open, button: button, btnHTML: function (l) { return '<button type="button" class="da-btn">' + PLUS + (l || 'PDF/Excel raporuna ekle') + '</button>'; }, toast: function (t) { mount(); toast(t); }, inputs: inputsOf, outputs: outputsOf, clean: clean,
-    pdf: function (items, label) { return buildPdf(CFG, items, label || '', new Date()); },
-    xlsx: function (items, label) { return xlsxFor(CFG, items, label || '', new Date()); },
+    pdf: function (items, label) { return buildPdf(CFG, CFG.allowItem ? items.filter(allowed) : items, label || '', new Date()); },
+    xlsx: function (items, label) { return xlsxFor(CFG, CFG.allowItem ? items.filter(allowed) : items, label || '', new Date()); },
     _test: { wrap: wrap, width: width, runs: runs }
   };
 })(window);

@@ -331,7 +331,7 @@ body{font-size:15.5px;line-height:1.5}
       <div class="box info"><b>Kullanım koşulu.</b> Bu uygulama eğitim ve hızlı başvuru amaçlıdır; klinik kararın ve kurum protokollerinin yerini almaz. Hasta tanımlayıcı veri toplamaz ve sunucuya veri göndermez.</div>
       <dl class="facts">
         <dt>Hazırlayan</dt><dd>Prof. Dr. Ekrem KARA</dd>
-        <dt>Sürüm</dt><dd>0.7.2 · 27 Aralık 2026</dd>
+        <dt>Sürüm</dt><dd>0.7.3 · 27 Aralık 2026</dd>
         <dt>Formül testleri</dt><dd>108 referans olgu, 108 geçti</dd>
         <dt>Onaylı ilaç</dt><dd id="onay-sayi"></dd>
         <dt>Çevrimdışı</dt><dd id="sw-state">Denetleniyor…</dd>
@@ -998,10 +998,7 @@ var ILAC = [
   bantlar:[[60,I,'Tedavi 900 mg q12 sa; profilaksi 900 mg q24 sa'],[49,60,'Tedavi 450 mg q12 sa; profilaksi 450 mg q24 sa'],[25,49,'Tedavi 450 mg q24 sa; profilaksi 450 mg q48 sa'],[10,25,'Tedavi 450 mg q48 sa; profilaksi 450 mg haftada 2'],[0,10,'Tedavi 450 mg haftada 2–3; profilaksi 450 mg haftada 1']],
   hd:'Her HD sonrası 450 mg (haftada 3)', ekDoz:'Evet', pd:'450 mg haftada 1–2', crrt:'450 mg q24–48 sa',
   not:'Lökopeni; MMF ile birlikte artar.', kaynak:'Nefroloji Kaynaklar eBook (Oxford Handbook of Dialysis Bl.18; Nephrology Secrets Bl.25; Absolute Nephrology Review Bl.7)' },
-{ id:'oseltamivir', ad:'Oseltamivir', grup:'Antimikrobiyal', temel:'CrCl',
-  bantlar:[[60,I,'Tedavi 75 mg q12 sa'],[30,60,'30 mg q12 sa'],[10,30,'30 mg q24 sa'],[0,10,'HD/PD dışı ileri KBH için veri yok']],
-  hd:'Her HD sonrası 30 mg', ekDoz:'Evet', pd:'Değişim sonrası tek doz 30 mg, haftada 1', crrt:'75 mg q12 sa (veri sınırlı)',
-  not:'Profilakside dozlar yarıya iner.', kaynak:'CDC influenza antiviral rehberi; FDA prospektüsü (Tamiflu)' },
+{ id:'oseltamivir', ad:'Oseltamivir', grup:'Antimikrobiyal', beklemede:true },
 { id:'linezolid', ad:'Linezolid', grup:'Antimikrobiyal', temel:'CrCl',
   bantlar:[[0,I,'Doz ayarı gerekmez (600 mg q12 sa)']],
   hd:'Ayar yok; HD günü doz HD sonrası', ekDoz:'Doz HD sonrası', pd:'Ayar yok', crrt:'Ayar yok',
@@ -1036,9 +1033,7 @@ var ILAC = [
   bantlar:[[20,I,'10 mg/gün (renal ve KV koruma; eGFR ≥20–30)'],[0,20,'Yeni başlanmaz']],
   hd:'Kontrendike / yararı gösterilmemiş', ekDoz:'—', pd:'Kontrendike / yararı gösterilmemiş', crrt:'—',
   not:'', kaynak:'Nefroloji Kaynaklar eBook (Endocrine Disorders in Kidney Disease Bl.5; Nephrology Secrets Bl.21, 25); EMPA-KIDNEY (PMID 36331190)' },
-{ id:'sitagliptin', ad:'Sitagliptin', grup:'Diyabet', temel:'eGFR',
-  bantlar:[[50,I,'100 mg/gün'],[30,50,'50 mg/gün'],[0,30,'25 mg/gün']],
-  hd:'25 mg/gün, HD zamanından bağımsız', ekDoz:'Hayır', pd:'25 mg/gün', crrt:'—', not:'%80 böbrekle atılır.', kaynak:'Nefroloji Kaynaklar eBook (Endocrine Disorders in Kidney Disease Bl.5; Nephrology Secrets Bl.21, 25)' },
+{ id:'sitagliptin', ad:'Sitagliptin', grup:'Diyabet', beklemede:true },
 { id:'linagliptin', ad:'Linagliptin', grup:'Diyabet', temel:'eGFR',
   bantlar:[[0,I,'Doz ayarı gerekmez (5 mg/gün)']],
   hd:'Ayar yok', ekDoz:'Hayır', pd:'Ayar yok', crrt:'Ayar yok', not:'%85 safra/dışkı ile atılır.', kaynak:'Nefroloji Kaynaklar eBook (Endocrine Disorders in Kidney Disease Bl.5; Nephrology Secrets Bl.21, 25)' },
@@ -1112,7 +1107,7 @@ var ILAC = [
   hd:'10–20 mg/gün, HD sonrası', ekDoz:'Doz HD sonrası', pd:'10 mg/gün', crrt:'—',
   not:'Yaşlıda konfüzyon, deliryum.', kaynak:'FDA prospektüsü (Pepcid)' }
 ];
-ILAC.forEach(function (d) { if (d.onay == null) d.onay = '22.10.2026'; });
+ILAC.forEach(function (d) { if (!d.beklemede && d.onay == null) d.onay = '22.10.2026'; });
 if (typeof module !== 'undefined' && module.exports) module.exports = ILAC; else root.ILAC = ILAC;
 })(this);
 
@@ -1937,6 +1932,8 @@ function renderDrugs() {
   var list = ILAC.filter(function (d) { return (drugFilter.g === 'Tümü' || d.grup === drugFilter.g) && (!q || d.ad.toLocaleLowerCase('tr').indexOf(q) >= 0); });
   $('#drug-ctx').innerHTML = 'Vurgulanan satır: <b>CrCl ' + f(k.crcl, 0) + '</b> mL/dk (' + (k.cgw ? k.cgw.kind : '—') + ' kilo) · <b>eGFR ' + f(k.egfrBest, 0) + '</b>' + (P.mode !== 'yok' ? ' · <b>' + P.mode.toUpperCase() + '</b>' : '');
   $('#drug-list').innerHTML = list.map(function (d) {
+    if (d.beklemede) return '<article class="drug"><header><h3>' + d.ad + '</h3><span class="tag pend">İncelemede</span></header>' +
+      '<p class="note">Doz önerisi geçici olarak durduruldu. Doz kararı için önceki uygulama çıktılarını kullanmayın.</p></article>';
     var val = d.temel === 'CrCl' ? k.crcl : k.egfrBest, dial = P.mode !== 'yok';
     var bands = d.bantlar.map(function (b) {
       var lab = b[1] >= 999 ? (b[0] === 0 ? 'Tüm düzeyler' : '≥' + b[0]) : b[0] === 0 ? '<' + b[1] : b[0] + '–' + (b[1] - 1);
@@ -2053,6 +2050,9 @@ document.addEventListener('DOMContentLoaded', function () {
   var MODE = { yok: 'Yok', hd: 'Hemodiyaliz', pd: 'Periton diyalizi', crrt: 'CRRT' };
   var directAbg = false;
   DA.config({ app: 'Nefro Araçlar', file: 'NefroAraclar', color: '#46BDD0', fab: 78, kind: 'Hesaplama raporu', patientTitle: 'Hasta bilgileri (üst şerit)',
+    allowItem: function (item) {
+      return !ILAC.some(function (d) { return d.beklemede && (item.drugId === d.id || item.title === 'Böbrek dozu: ' + d.ad); });
+    },
     patient: function () {
       if (directAbg) return [];
       var k = kidney(), r = [['Yaş', P.age, 'yıl'], ['Cinsiyet', P.sex === 'K' ? 'Kadın' : 'Erkek'], ['Kilo', f(P.wt, 1), 'kg'], ['Boy', f(P.ht, 0), 'cm'], ['Kreatinin', f(P.cr, 2), 'mg/dL']];
@@ -2128,14 +2128,15 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-da-drug]'); if (!b) return;
-    var d = ILAC[+b.dataset.daDrug], k = kidney(), dial = P.mode !== 'yok', val = d.temel === 'CrCl' ? k.crcl : k.egfrBest, res = [];
+    var d = ILAC[+b.dataset.daDrug]; if (!d || d.beklemede) return;
+    var k = kidney(), dial = P.mode !== 'yok', val = d.temel === 'CrCl' ? k.crcl : k.egfrBest, res = [];
     if (dial) res.push([MODE[P.mode], d[P.mode], '', 'Diyaliz modalitesine göre']);
     else d.bantlar.forEach(function (bb) { if (bandHit(bb, val)) res.push([(d.temel === 'CrCl' ? 'CrCl ' : 'eGFR ') + f(val, 0), bb[2], '', 'Hastanın düzeyine uyan bant']); });
     if (d.yukleme) res.push(['Yükleme dozu', d.yukleme, '', '']);
     if (d.ekDoz) res.push(['HD sonrası ek doz', d.ekDoz, '', '']);
     var tmp = document.createElement('div'), strip = function (h) { tmp.innerHTML = h; return DA.clean(tmp.textContent); };
     res = res.map(function (r) { return [r[0], strip(r[1]), '', r[3]]; });
-    DA.add({ title: 'Böbrek dozu: ' + d.ad, sub: d.grup + ' · bantlar ' + (d.temel === 'CrCl' ? 'CrCl (mL/dk)' : 'eGFR (mL/dk/1,73 m²)'), inputs: [[d.temel === 'CrCl' ? 'CrCl' : 'eGFR', f(val, 0), d.temel === 'CrCl' ? 'mL/dk' : 'mL/dk/1,73 m²'], ['Renal replasman', MODE[P.mode]]],
+    DA.add({ drugId: d.id, title: 'Böbrek dozu: ' + d.ad, sub: d.grup + ' · bantlar ' + (d.temel === 'CrCl' ? 'CrCl (mL/dk)' : 'eGFR (mL/dk/1,73 m²)'), inputs: [[d.temel === 'CrCl' ? 'CrCl' : 'eGFR', f(val, 0), d.temel === 'CrCl' ? 'mL/dk' : 'mL/dk/1,73 m²'], ['Renal replasman', MODE[P.mode]]],
       results: res, notes: [d.not ? strip(d.not) : '', 'Kaynak: ' + strip(d.kaynak), d.onay ? 'Klinik onay: ' + d.onay : 'Klinik onay bekliyor'].filter(Boolean) });
   });
 });
