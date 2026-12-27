@@ -331,7 +331,7 @@ body{font-size:15.5px;line-height:1.5}
       <div class="box info"><b>Kullanım koşulu.</b> Bu uygulama eğitim ve hızlı başvuru amaçlıdır; klinik kararın ve kurum protokollerinin yerini almaz. Hasta tanımlayıcı veri toplamaz ve sunucuya veri göndermez.</div>
       <dl class="facts">
         <dt>Hazırlayan</dt><dd>Prof. Dr. Ekrem KARA</dd>
-        <dt>Sürüm</dt><dd>0.7.3 · 27 Aralık 2026</dd>
+        <dt>Sürüm</dt><dd>0.7.4 · 27 Aralık 2026</dd>
         <dt>Formül testleri</dt><dd>108 referans olgu, 108 geçti</dd>
         <dt>Onaylı ilaç</dt><dd id="onay-sayi"></dd>
         <dt>Çevrimdışı</dt><dd id="sw-state">Denetleniyor…</dd>
@@ -994,10 +994,7 @@ var ILAC = [
   bantlar:[[50,I,'Zona 1 g q8 sa'],[30,50,'Zona 1 g q12 sa'],[10,30,'Zona 1 g q24 sa'],[0,10,'500 mg q24 sa']],
   hd:'500 mg q24 sa, HD sonrası', ekDoz:'Doz HD sonrası', pd:'500 mg q24 sa', crrt:'Veri sınırlı',
   not:'İleri KBH\'de nörotoksisite (konfüzyon, halüsinasyon) sık.', kaynak:'FDA prospektüsü (Valtrex)' },
-{ id:'valgan', ad:'Valgansiklovir', grup:'Antimikrobiyal', temel:'CrCl',
-  bantlar:[[60,I,'Tedavi 900 mg q12 sa; profilaksi 900 mg q24 sa'],[49,60,'Tedavi 450 mg q12 sa; profilaksi 450 mg q24 sa'],[25,49,'Tedavi 450 mg q24 sa; profilaksi 450 mg q48 sa'],[10,25,'Tedavi 450 mg q48 sa; profilaksi 450 mg haftada 2'],[0,10,'Tedavi 450 mg haftada 2–3; profilaksi 450 mg haftada 1']],
-  hd:'Her HD sonrası 450 mg (haftada 3)', ekDoz:'Evet', pd:'450 mg haftada 1–2', crrt:'450 mg q24–48 sa',
-  not:'Lökopeni; MMF ile birlikte artar.', kaynak:'Nefroloji Kaynaklar eBook (Oxford Handbook of Dialysis Bl.18; Nephrology Secrets Bl.25; Absolute Nephrology Review Bl.7)' },
+{ id:'valgan', ad:'Valgansiklovir', grup:'Antimikrobiyal', beklemede:true },
 { id:'oseltamivir', ad:'Oseltamivir', grup:'Antimikrobiyal', beklemede:true },
 { id:'linezolid', ad:'Linezolid', grup:'Antimikrobiyal', temel:'CrCl',
   bantlar:[[0,I,'Doz ayarı gerekmez (600 mg q12 sa)']],
@@ -1933,7 +1930,7 @@ function renderDrugs() {
   $('#drug-ctx').innerHTML = 'Vurgulanan satır: <b>CrCl ' + f(k.crcl, 0) + '</b> mL/dk (' + (k.cgw ? k.cgw.kind : '—') + ' kilo) · <b>eGFR ' + f(k.egfrBest, 0) + '</b>' + (P.mode !== 'yok' ? ' · <b>' + P.mode.toUpperCase() + '</b>' : '');
   $('#drug-list').innerHTML = list.map(function (d) {
     if (d.beklemede) return '<article class="drug"><header><h3>' + d.ad + '</h3><span class="tag pend">İncelemede</span></header>' +
-      '<p class="note">Doz önerisi geçici olarak durduruldu. Doz kararı için önceki uygulama çıktılarını kullanmayın.</p></article>';
+      '<p class="note">Doz önerisi geçici olarak durduruldu. Doz kararı için önceki uygulama çıktılarını kullanmayın.</p>' + (d.id === 'valgan' ? '<p class="note">Böbrek fonksiyonuna göre doz tablosu, mutlak kreatinin klirensini (mL/dk) esas alır; 1,73 m²’ye indeksli eGFR aynı ölçüt değildir. Hemodiyaliz durumu düşük bir böbrek fonksiyonu değerinden çıkarılamaz. Türkiye’deki Avalcept film tablet KÜB’ü hemodiyalizde bu tableti önermez. 2025 nakil uzlaşısında yer alan oral hemodiyaliz şeması yalnız oral çözelti içindir; tableti bölerek uygulanmaz. Koruma ve tedavi ayrı değerlendirilir.</p><p class="src"><a href="https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/AVALCEPT450mgfilmtabletKB_4e228528-0d2e-4a00-8f52-c34214d47068.pdf#page=4" target="_blank" rel="noopener noreferrer">TİTCK · Avalcept KÜB §4.2</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12180710/" target="_blank" rel="noopener noreferrer">2025 uluslararası CMV uzlaşısı · Tablo 5</a></p>' : '') + '</article>';
     var val = d.temel === 'CrCl' ? k.crcl : k.egfrBest, dial = P.mode !== 'yok';
     var bands = d.bantlar.map(function (b) {
       var lab = b[1] >= 999 ? (b[0] === 0 ? 'Tüm düzeyler' : '≥' + b[0]) : b[0] === 0 ? '<' + b[1] : b[0] + '–' + (b[1] - 1);
